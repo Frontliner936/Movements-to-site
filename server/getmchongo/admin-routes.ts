@@ -14,6 +14,29 @@ import { saveLocalFile } from "./local-storage";
 import { recordJobPublicationEvent } from "./job-email-alerts";
 
 const router = Router();
+
+// Express 4 does not catch rejected promises in async handlers. Without this, a database failure leaves the
+// request hanging or crashes the process, and the dashboard only shows "The request could not be completed."
+const DB_ERROR_CODES = new Set(["ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT", "ECONNRESET", "EAI_AGAIN", "PROTOCOL_CONNECTION_LOST", "ER_ACCESS_DENIED_ERROR", "ER_BAD_DB_ERROR", "ER_NO_SUCH_TABLE"]);
+const guardAsync = (handler: any): any => {
+  if (Array.isArray(handler)) return handler.map(guardAsync);
+  if (typeof handler !== "function" || handler.length >= 4) return handler;
+  return (req: Request, res: Response, next: any) => {
+    Promise.resolve(handler(req, res, next)).catch(error => {
+      console.error("[Admin] Request failed:", req.method, req.originalUrl, error);
+      if (res.headersSent) return;
+      const code = (error as any)?.code ?? (error as any)?.cause?.code;
+      if (code && DB_ERROR_CODES.has(code)) {
+        return res.status(503).json({ error: `Database problem (${code}). Check that DATABASE_URL on the server points to a running MySQL database.` });
+      }
+      return res.status(500).json({ error: "Server error while processing this request. Check the server logs." });
+    });
+  };
+};
+for (const method of ["get", "post", "put", "patch", "delete"] as const) {
+  const original = (router as any)[method].bind(router);
+  (router as any)[method] = (path: any, ...handlers: any[]) => original(path, ...handlers.map(guardAsync));
+}
 const loginAttempts = new Map<string, { count: number; until: number }>();
 const now = () => new Date();
 const textValue = (value: unknown, maximum: number) => typeof value === "string" && value.trim() ? value.trim().slice(0, maximum) : null;
