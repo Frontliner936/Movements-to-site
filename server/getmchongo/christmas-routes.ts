@@ -1,5 +1,5 @@
 import { createHash, randomInt, randomUUID } from "node:crypto";
-import { count, desc, eq } from "drizzle-orm";
+import { count, desc, eq, sql } from "drizzle-orm";
 import { Router } from "express";
 import { getDb } from "../db";
 import { christmasCampaignSettings, christmasSpins } from "../../drizzle/schema";
@@ -20,6 +20,14 @@ const DEFAULT_PRIZES = [
 const WHATSAPP_NUMBER = "255743738062";
 const visitorHash = (value: string) => createHash("sha256").update(value).digest("hex");
 const defaultSettings = { id: 1, enabled: true, title: "Christmas Michongo Spinning Challenge", whatsappNumber: WHATSAPP_NUMBER };
+let tablesReady: Promise<void> | null = null;
+async function ensureChristmasTables(db: NonNullable<Awaited<ReturnType<typeof getDb>>>) {
+  if (!tablesReady) tablesReady = (async () => {
+    await db.execute(sql.raw("CREATE TABLE IF NOT EXISTS gm_christmas_campaign_settings (id int NOT NULL, enabled boolean NOT NULL DEFAULT true, title varchar(160) NOT NULL DEFAULT 'Christmas Michongo Spinning Challenge', whatsapp_number varchar(24) NOT NULL DEFAULT '255743738062', updated_at timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP, PRIMARY KEY (id))"));
+    await db.execute(sql.raw("CREATE TABLE IF NOT EXISTS gm_christmas_spins (id int NOT NULL AUTO_INCREMENT, reference varchar(24) NOT NULL, visitor_hash varchar(64) NOT NULL, prize_key varchar(64) NOT NULL, prize_label varchar(180) NOT NULL, outcome enum('won','try_again') NOT NULL, status enum('pending','approved','rejected','delivered','not_applicable') NOT NULL DEFAULT 'pending', created_at timestamp NOT NULL DEFAULT (now()), reviewed_at timestamp NULL, delivered_at timestamp NULL, PRIMARY KEY (id), UNIQUE KEY gm_christmas_spins_reference_unique (reference), UNIQUE KEY gm_christmas_spins_visitor_unique (visitor_hash))"));
+  })().catch(error => { tablesReady = null; throw error; });
+  await tablesReady;
+}
 
 export function createChristmasPublicRouter() {
   const router = Router();
