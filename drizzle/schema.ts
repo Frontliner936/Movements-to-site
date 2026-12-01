@@ -267,3 +267,25 @@ export const recruiterAccounts = mysqlTable("gm_recruiter_accounts", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 });
+
+/** Christmas Michongo prize wheel campaign controls and server-issued spin records. */
+export const christmasCampaignSettings = mysqlTable("gm_christmas_campaign_settings", {
+  id: int("id").primaryKey(),
+  enabled: boolean("enabled").default(true).notNull(),
+  title: varchar("title", { length: 160 }).notNull(),
+  whatsappNumber: varchar("whatsapp_number", { length: 24 }).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const christmasSpins = mysqlTable("gm_christmas_spins", {
+  id: int("id").autoincrement().primaryKey(),
+  reference: varchar("reference", { length: 24 }).notNull().unique(),
+  visitorHash: varchar("visitor_hash", { length: 64 }).notNull().unique(),
+  prizeKey: varchar("prize_key", { length: 64 }).notNull(),
+  prizeLabel: varchar("prize_label", { length: 180 }).notNull(),
+  outcome: mysqlEnum("outcome", ["won", "try_again"]).notNull(),
+  status: mysqlEnum("status", ["pending", "approved", "rejected", "delivered", "not_applicable"]).default("pending").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  reviewedAt: timestamp("reviewed_at"),
+  deliveredAt: timestamp("delivered_at"),
+});
