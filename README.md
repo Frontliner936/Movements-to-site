@@ -76,3 +76,13 @@ A GitHub repository does not contain uploaded media or the contents of a remote 
 ## Configuration reference
 
 See `.env.example`. `MANUS_API_URL`, `MANUS_API_KEY`, Manus OAuth settings, OpenAI credentials, and translation-provider credentials are not required for this app's public/admin flows, uploads, job-ad import, or source schedules.
+
+
+## Christmas Michongo spinning challenge
+
+- The homepage prize wheel is displayed after the hero and before Latest Announcements. The existing protected admin dashboard has a **Christmas Challenge** section for pausing the campaign, reviewing server-recorded spin references, approving/rejecting claims, and marking prizes delivered.
+- The prize result is generated on the server using cryptographically secure randomness. Initial example distribution: Try Again 60%; ATS CV 8%; cover letter 7%; job application 6%; TIN assistance 4%; and birth certificate, NIDA assistance, Ajira assistance, TAESA assistance, and 1,000 Bando at 3% each. These are launch defaults in `server/getmchongo/christmas-routes.ts`.
+- The claim link opens WhatsApp at 0743738062 (international format +255743738062) with the prize and unique reference pre-filled. The winner must manually attach their screenshot; the website does not receive or verify WhatsApp attachments.
+- Campaign tables are created automatically on first use against the existing `DATABASE_URL`. The additive SQL migration `drizzle/0015_christmas_michongo_challenge.sql` is also included for explicit database setup. No existing site tables are replaced.
+- **Abuse limitation:** current one-spin enforcement uses a hashed browser visitor key stored in browser storage. Clearing browser storage, using another browser/device, or changing devices can bypass it. It is not phone verification and should not be described as one spin per verified person. Add SMS OTP/phone verification before advertising a strict per-person limit.
+- Government-document/account prizes are described as assistance only; do not imply guaranteed government issuance or that official fees are waived. Review the actual service terms and costs before enabling those prize categories.
