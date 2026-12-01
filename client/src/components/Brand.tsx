@@ -2,14 +2,17 @@ import { Link } from "wouter";
 
 export function BrandMark({ small = false }: { small?: boolean }) {
   return (
-    <img
-      className={small ? "brand-mark brand-mark-small" : "brand-mark"}
-      src="/get-mchongo-mark.png"
-      alt="Get Mchongo logo"
-      width={43}
-      height={43}
-      decoding="async"
-    />
+    <span className="brand-mark-wrap">
+      <img
+        className={small ? "brand-mark brand-mark-small" : "brand-mark"}
+        src="/get-mchongo-mark.png"
+        alt="Get Mchongo logo"
+        width={43}
+        height={43}
+        decoding="async"
+      />
+      <span className="brand-santa-hat" aria-hidden="true" />
+    </span>
   );
 }
 
