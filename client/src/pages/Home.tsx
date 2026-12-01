@@ -6,6 +6,7 @@ import { EmptyBoardIllustration } from "@/components/EditorialVisuals";
 import { HideBrokenImage } from "@/components/HideBrokenImage";
 import { JobCard } from "@/components/JobCard";
 import { SiteFooter } from "@/components/SiteFooter";
+import ChristmasChallenge from "@/components/ChristmasChallenge";
 import { announcementKinds, api, recordHomeView, recordWhatsAppChannelClick, type Announcement, type Job } from "@/lib/api";
 
 const INITIAL_JOB_COUNT = 9;
@@ -136,7 +137,7 @@ export default function Home() {
 
         </section>
 
-        {announcements.length > 0 && (
+        <ChristmasChallenge />\n\n        {announcements.length > 0 && (
           <section className="home-announcements" aria-labelledby="home-announcements-title">
             <div className="home-announcements-heading">
               <div>
