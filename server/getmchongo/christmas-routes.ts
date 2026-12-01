@@ -34,6 +34,7 @@ export function createChristmasPublicRouter() {
   router.get("/settings", async (_req, res) => {
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "The Christmas challenge is temporarily unavailable." });
+    await ensureChristmasTables(db);
     const [saved] = await db.select().from(christmasCampaignSettings).where(eq(christmasCampaignSettings.id, 1)).limit(1);
     const settings = saved ?? defaultSettings;
     return res.json({ enabled: settings.enabled, title: settings.title, prizes: DEFAULT_PRIZES.map(({ key, label, weight }) => ({ key, label, weight })) });
@@ -44,6 +45,7 @@ export function createChristmasPublicRouter() {
     if (!/^[a-z0-9-]{16,64}$/i.test(visitorKey)) return res.status(400).json({ error: "Please refresh the page and try again." });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "The Christmas challenge is temporarily unavailable." });
+    await ensureChristmasTables(db);
     const [saved] = await db.select().from(christmasCampaignSettings).where(eq(christmasCampaignSettings.id, 1)).limit(1);
     if (saved && !saved.enabled) return res.status(403).json({ error: "The Christmas challenge is currently closed." });
     const hashedVisitor = visitorHash(visitorKey);
@@ -74,6 +76,7 @@ export function createChristmasAdminRouter() {
   router.get("/", async (_req, res) => {
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "The Christmas challenge is temporarily unavailable." });
+    await ensureChristmasTables(db);
     const [settings] = await db.select().from(christmasCampaignSettings).where(eq(christmasCampaignSettings.id, 1)).limit(1);
     const [totals] = await db.select({ total: count() }).from(christmasSpins);
     const [winners] = await db.select({ total: count() }).from(christmasSpins).where(eq(christmasSpins.outcome, "won"));
@@ -85,6 +88,7 @@ export function createChristmasAdminRouter() {
     if (typeof req.body?.enabled !== "boolean") return res.status(400).json({ error: "Choose whether the campaign is enabled." });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "The Christmas challenge is temporarily unavailable." });
+    await ensureChristmasTables(db);
     await db.insert(christmasCampaignSettings).values({ id: 1, enabled: req.body.enabled, title: "Christmas Michongo Spinning Challenge", whatsappNumber: WHATSAPP_NUMBER })
       .onDuplicateKeyUpdate({ set: { enabled: req.body.enabled } });
     return res.json({ enabled: req.body.enabled });
@@ -96,6 +100,7 @@ export function createChristmasAdminRouter() {
     if (!Number.isSafeInteger(id) || id < 1 || !["approved", "rejected", "delivered"].includes(status)) return res.status(400).json({ error: "Invalid winner update." });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "The Christmas challenge is temporarily unavailable." });
+    await ensureChristmasTables(db);
     const [spin] = await db.select().from(christmasSpins).where(eq(christmasSpins.id, id)).limit(1);
     if (!spin || spin.outcome !== "won") return res.status(404).json({ error: "Winning record not found." });
     if (status === "delivered" && spin.status !== "approved" && spin.status !== "delivered") return res.status(409).json({ error: "Approve the claim before marking it delivered." });
