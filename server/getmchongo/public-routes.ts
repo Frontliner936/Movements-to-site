@@ -4,7 +4,7 @@ import { and, count, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { Router } from "express";
 import type { Request } from "express";
 import { ensureGeoVisitorTotalsTable, getDb } from "../db";
-import { announcements, companies, contactMessages, geoVisitorTotals, jobs, jobReactions, jobViewers, memberFavorites, pendingJobs, siteMetrics } from "../../drizzle/schema";
+import { announcements, companies, contactMessages, geoVisitorTotals, jobs, jobReactions, jobViewers, memberFavorites, michongoUpdates, pendingJobs, siteMetrics } from "../../drizzle/schema";
 import { requireSameOrigin } from "./auth";
 import { getActiveMemberId } from "./member-auth";
 import { findDuplicateMatches } from "./duplicates";
@@ -109,6 +109,28 @@ export function createPublicRouter() {
     if (!db) return res.status(503).json({ error: "Announcements are temporarily unavailable." });
     const rows = await db.select().from(announcements).where(eq(announcements.status, "published")).orderBy(desc(announcements.publishedAt), desc(announcements.createdAt)).limit(200);
     return res.json({ announcements: rows });
+  });
+  router.get("/michongo-updates", async (req, res) => {
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "Michongo Updates are temporarily unavailable." });
+    const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 160) : "";
+    const category = typeof req.query.category === "string" ? req.query.category.trim().slice(0, 40) : "";
+    const predicates = [eq(michongoUpdates.status, "published")];
+    if (category) predicates.push(eq(michongoUpdates.category, category as any));
+    if (q) {
+      const term = `%${q.replace(/[\\%_]/g, "\\$&").replace(/'/g, "''")}%`;
+      predicates.push(or(like(michongoUpdates.title, term), like(michongoUpdates.excerpt, term), like(michongoUpdates.content, term)) as any);
+    }
+    const rows = await db.select().from(michongoUpdates).where(and(...predicates)).orderBy(desc(michongoUpdates.featured), desc(michongoUpdates.publishedAt), desc(michongoUpdates.createdAt)).limit(200);
+    return res.json({ updates: rows, categories: [...new Set(rows.map(item => item.category))] });
+  });
+  router.get("/michongo-updates/:slug", async (req, res) => {
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "Michongo Updates are temporarily unavailable." });
+    const slug = String(req.params.slug ?? "").trim().slice(0, 320);
+    const [item] = await db.select().from(michongoUpdates).where(and(eq(michongoUpdates.slug, slug), eq(michongoUpdates.status, "published"))).limit(1);
+    if (!item) return res.status(404).json({ error: "Michongo Update not found." });
+    return res.json({ update: item });
   });
   router.get("/jobs", async (req, res) => {
     const db = await getDb();

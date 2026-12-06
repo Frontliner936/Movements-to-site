@@ -4,7 +4,7 @@ import { Router } from "express";
 import type { Request, Response } from "express";
 import sharp from "sharp";
 import { ensureGeoVisitorTotalsTable, getDb } from "../db";
-import { announcements, companies, contactMessages, geoVisitorTotals, jobs, jobReactions, jobViewers, memberAccounts, memberProfiles, pendingJobs, recruiterAccounts, scanSchedules, siteMetrics, sources } from "../../drizzle/schema";
+import { announcements, companies, contactMessages, geoVisitorTotals, jobs, jobReactions, jobViewers, memberAccounts, memberProfiles, michongoUpdates, pendingJobs, recruiterAccounts, scanSchedules, siteMetrics, sources } from "../../drizzle/schema";
 import { ADMIN_EMAIL, isAdmin, login, logout, requireAdmin, requireSameOrigin } from "./auth";
 import { runSource } from "./source-runner";
 import { validateSourceUrl, type SourceType } from "./collector";
@@ -545,6 +545,83 @@ router.delete("/announcements/:id", async (req, res) => {
   const id = idParam(req); if (!id) return res.status(400).json({ error: "Invalid announcement id." });
   const db = await getDb(); if (!db) return sendDbUnavailable(res);
   await db.delete(announcements).where(eq(announcements.id, id));
+  return res.json({ deleted: true });
+});
+
+const MICHONGO_UPDATE_CATEGORIES = ["matokeo", "habari", "matangazo", "events", "opportunities", "other"] as const;
+type MichongoUpdateCategory = typeof MICHONGO_UPDATE_CATEGORIES[number];
+function updateSlug(value: unknown) {
+  return String(value ?? "").trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 280);
+}
+function normalizeMichongoUpdate(body: any, old?: typeof michongoUpdates.$inferSelect) {
+  const title = textValue(body?.title, 320) ?? old?.title;
+  if (!title) throw new Error("A title is required.");
+  const category: MichongoUpdateCategory = MICHONGO_UPDATE_CATEGORIES.includes(body?.category) ? body.category : old?.category ?? "habari";
+  const status = body?.status === "published" ? "published" : body?.status === "draft" ? "draft" : old?.status ?? "draft";
+  const has = (key: string) => body && Object.prototype.hasOwnProperty.call(body, key);
+  const url = (key: string, label: string) => {
+    if (!has(key)) return null;
+    const raw = body[key]; if (typeof raw !== "string" || !raw.trim()) return "";
+    const safe = safeHttpUrl(raw); if (!safe) throw new Error(`${label} must be a valid http(s) link.`); return safe;
+  };
+  const asset = (key: string, label: string) => {
+    if (!has(key)) return null;
+    const raw = body[key]; if (typeof raw !== "string" || !raw.trim()) return "";
+    const safe = safeAssetUrl(raw); if (!safe) throw new Error(`${label} is not a valid file location.`); return safe;
+  };
+  const pick = (next: string | null, previous: string | null | undefined) => next === null ? previous ?? null : next || null;
+  const imageUrl = pick(asset("imageUrl", "The photo"), old?.imageUrl);
+  const pdfUrl = pick(asset("pdfUrl", "The PDF"), old?.pdfUrl);
+  const linkUrl = pick(url("linkUrl", "The link"), old?.linkUrl);
+  const requestedSlug = has("slug") ? updateSlug(body.slug) : "";
+  const slug = requestedSlug || updateSlug(title) || `update-${Date.now()}`;
+  return {
+    slug, title, category, status,
+    excerpt: has("excerpt") ? textValue(body.excerpt, 600) : old?.excerpt ?? null,
+    content: has("content") ? textValue(body.content, 60000) : old?.content ?? null,
+    imageUrl, imageCaption: imageUrl ? (has("imageCaption") ? textValue(body.imageCaption, 600) : old?.imageCaption ?? null) : null,
+    pdfUrl, pdfName: pdfUrl ? (has("pdfName") ? textValue(body.pdfName, 240) : old?.pdfName ?? null) : null,
+    linkUrl, linkLabel: linkUrl ? (has("linkLabel") ? textValue(body.linkLabel, 120) : old?.linkLabel ?? null) : null,
+    featured: body?.featured === true || (body?.featured === undefined && old?.featured === true),
+    publishedAt: status === "published" ? (old?.publishedAt ?? now()) : null,
+  };
+}
+router.get("/michongo-updates", async (_req, res) => {
+  const db = await getDb(); if (!db) return sendDbUnavailable(res);
+  return res.json({ updates: await db.select().from(michongoUpdates).orderBy(desc(michongoUpdates.createdAt)).limit(500) });
+});
+router.post("/michongo-updates", async (req, res) => {
+  const db = await getDb(); if (!db) return sendDbUnavailable(res);
+  try {
+    const input = normalizeMichongoUpdate(req.body);
+    const [sameSlug] = await db.select({ id: michongoUpdates.id }).from(michongoUpdates).where(eq(michongoUpdates.slug, input.slug)).limit(1);
+    if (sameSlug) input.slug = `${input.slug}-${Date.now().toString(36)}`;
+    const result = await db.insert(michongoUpdates).values(input);
+    const id = Number((result as any)?.[0]?.insertId ?? 0);
+    const [created] = await db.select().from(michongoUpdates).where(eq(michongoUpdates.id, id)).limit(1);
+    return res.status(201).json({ update: created });
+  } catch (error) { return res.status(400).json({ error: error instanceof Error ? error.message : "Michongo Update could not be saved." }); }
+});
+router.put("/michongo-updates/:id", async (req, res) => {
+  const id = idParam(req); if (!id) return res.status(400).json({ error: "Invalid Michongo Update id." });
+  const db = await getDb(); if (!db) return sendDbUnavailable(res);
+  const [old] = await db.select().from(michongoUpdates).where(eq(michongoUpdates.id, id)).limit(1);
+  if (!old) return res.status(404).json({ error: "Michongo Update not found." });
+  try {
+    const input = normalizeMichongoUpdate(req.body, old);
+    if (input.slug !== old.slug) {
+      const [sameSlug] = await db.select({ id: michongoUpdates.id }).from(michongoUpdates).where(eq(michongoUpdates.slug, input.slug)).limit(1);
+      if (sameSlug && sameSlug.id !== id) input.slug = `${input.slug}-${Date.now().toString(36)}`;
+    }
+    await db.update(michongoUpdates).set(input).where(eq(michongoUpdates.id, id));
+    const [updated] = await db.select().from(michongoUpdates).where(eq(michongoUpdates.id, id)).limit(1);
+    return res.json({ update: updated });
+  } catch (error) { return res.status(400).json({ error: error instanceof Error ? error.message : "Michongo Update could not be updated." }); }
+});
+router.delete("/michongo-updates/:id", async (req, res) => {
+  const id = idParam(req); if (!id) return res.status(400).json({ error: "Invalid Michongo Update id." });
+  const db = await getDb(); if (!db) return sendDbUnavailable(res);
+  await db.delete(michongoUpdates).where(eq(michongoUpdates.id, id));
   return res.json({ deleted: true });
 });
 

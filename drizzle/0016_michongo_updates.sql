@@ -1,0 +1,23 @@
+CREATE TABLE `gm_michongo_updates` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `slug` varchar(320) NOT NULL,
+  `title` varchar(320) NOT NULL,
+  `category` enum('matokeo','habari','matangazo','events','opportunities','other') NOT NULL DEFAULT 'habari',
+  `excerpt` varchar(600) NULL,
+  `content` text NULL,
+  `image_url` varchar(2048) NULL,
+  `image_caption` varchar(600) NULL,
+  `pdf_url` varchar(2048) NULL,
+  `pdf_name` varchar(240) NULL,
+  `link_url` varchar(2048) NULL,
+  `link_label` varchar(120) NULL,
+  `status` enum('draft','published') NOT NULL DEFAULT 'draft',
+  `featured` boolean NOT NULL DEFAULT false,
+  `published_at` timestamp NULL,
+  `created_at` timestamp NOT NULL DEFAULT (now()),
+  `updated_at` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT `gm_michongo_updates_id` PRIMARY KEY(`id`),
+  CONSTRAINT `gm_michongo_updates_slug_unique` UNIQUE(`slug`),
+  INDEX `gm_michongo_updates_feed` (`status`,`published_at`),
+  INDEX `gm_michongo_updates_category` (`category`,`published_at`)
+);

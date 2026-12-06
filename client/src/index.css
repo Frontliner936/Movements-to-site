@@ -2430,3 +2430,51 @@ img.brand-mark { display: block; object-fit: contain; border-radius: 22%; box-sh
   .christmas-trust { justify-content: center; }
   .christmas-wheel-frame { width: min(100%,290px); }
 }
+
+/* Michongo Updates: independent blog-style publishing feed */
+.home-page-header .home-pill-navbar .header-actions > .michongo-updates-nav-link { background:#fff4d7; border-color:#f0d58e; color:#654814; }
+.home-page-header .home-pill-navbar .header-actions > .michongo-updates-nav-link:hover { background:#f9e7b2; border-color:#d7ad4d; color:#4d370d; }
+.michongo-updates-page, .michongo-detail-page { width:min(1120px,calc(100% - 40px)); margin:0 auto; padding:36px 0 78px; }
+.michongo-updates-hero { margin:18px 0 34px; max-width:760px; }
+.michongo-updates-hero h1 { font-family:var(--font-display); font-size:clamp(40px,6vw,70px); line-height:.96; letter-spacing:-.055em; font-weight:500; margin:12px 0 16px; }
+.michongo-updates-hero h1 em { color:var(--green); font-weight:400; }
+.michongo-updates-hero p { color:var(--muted-text); line-height:1.7; max-width:600px; margin:0; }
+.michongo-updates-toolbar { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:14px; margin-bottom:25px; border:1px solid var(--line); background:var(--white); }
+.michongo-search { min-width:220px; display:flex; align-items:center; gap:10px; color:var(--muted-text); }
+.michongo-search input { width:100%; border:0; outline:0; background:transparent; font-size:13px; }
+.michongo-category-tabs { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
+.michongo-category-tabs button { border:1px solid transparent; border-radius:99px; padding:8px 11px; background:var(--muted); color:var(--muted-text); cursor:pointer; font-size:11px; font-weight:700; }
+.michongo-category-tabs button.active, .michongo-category-tabs button:hover { background:var(--green-soft); color:var(--green); border-color:#cde2d2; }
+.michongo-updates-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+.michongo-update-card { display:flex; flex-direction:column; min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:4px 22px 4px 4px; background:var(--white); transition:transform .2s ease,box-shadow .2s ease; }
+.michongo-update-card:hover { transform:translateY(-3px); box-shadow:0 16px 34px rgba(29,67,51,.10); }
+.michongo-update-card.featured { border-color:#e0b95d; box-shadow:0 6px 20px rgba(128,86,0,.08); }
+.michongo-update-card > img, .michongo-update-card-placeholder { width:100%; height:190px; object-fit:cover; background:linear-gradient(135deg,#e7efe7,#fff4d7); }
+.michongo-update-card-placeholder { display:grid; place-items:center; color:var(--green); }
+.michongo-update-card-body { display:flex; flex:1; flex-direction:column; padding:19px; }
+.michongo-update-meta, .michongo-article-meta { display:flex; align-items:center; gap:12px; flex-wrap:wrap; color:var(--muted-text); font-size:11px; }
+.michongo-update-meta > span, .michongo-update-label { color:var(--gold); font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+.michongo-update-meta time { display:inline-flex; align-items:center; gap:5px; }
+.michongo-update-card h2 { font-family:var(--font-display); font-size:27px; line-height:1.04; letter-spacing:-.035em; font-weight:500; margin:13px 0 10px; overflow-wrap:anywhere; }
+.michongo-update-card p { color:var(--muted-text); line-height:1.65; margin:0 0 18px; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+.michongo-update-card .text-link { margin-top:auto; }
+.michongo-updates-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; min-height:220px; color:var(--muted-text); text-align:center; border:1px dashed var(--line); }
+.michongo-detail-page { max-width:900px; }
+.michongo-article { margin-top:24px; padding:clamp(22px,5vw,58px); border:1px solid var(--line); background:var(--white); }
+.michongo-article-heading h1 { font-family:var(--font-display); font-size:clamp(40px,6vw,74px); line-height:.96; letter-spacing:-.055em; font-weight:500; margin:15px 0 16px; }
+.michongo-article-image { margin:28px 0; }
+.michongo-article-image img { display:block; width:100%; max-height:540px; object-fit:cover; }
+.michongo-article-image figcaption { color:var(--muted-text); font-size:12px; margin-top:8px; }
+.michongo-article-lead { font-size:19px; line-height:1.65; color:#4f635a; margin:26px 0; }
+.michongo-article-content { color:#42564d; font-size:16px; line-height:1.85; }
+.michongo-article-content h2 { font-family:var(--font-display); color:var(--ink); font-size:32px; line-height:1.1; margin:32px 0 10px; }
+.michongo-article-content p { margin:0 0 18px; }
+.michongo-article-content ul { padding-left:22px; margin:0 0 20px; }
+.michongo-article-actions, .michongo-share-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+.michongo-article-actions { border-top:1px solid var(--line); padding-top:24px; margin-top:28px; }
+.michongo-share { margin-top:30px; padding-top:22px; border-top:1px solid var(--line); }
+.michongo-share > strong { display:flex; align-items:center; gap:7px; margin-bottom:12px; font-size:12px; }
+.michongo-share-buttons a, .michongo-share-buttons button { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:3px; background:var(--paper); color:var(--ink); padding:9px 11px; cursor:pointer; font-size:11px; font-weight:700; }
+.michongo-share-buttons a:hover, .michongo-share-buttons button:hover { border-color:var(--green); color:var(--green); }
+@media (max-width:900px) { .michongo-updates-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .michongo-updates-toolbar { align-items:stretch; flex-direction:column; } .michongo-category-tabs { justify-content:flex-start; } }
+@media (max-width:620px) { .michongo-updates-page, .michongo-detail-page { width:calc(100% - 28px); padding-top:24px; } .michongo-updates-grid { grid-template-columns:1fr; } .michongo-update-card > img, .michongo-update-card-placeholder { height:210px; } .michongo-article { padding:22px 17px; } .michongo-article-heading h1 { font-size:44px; } }

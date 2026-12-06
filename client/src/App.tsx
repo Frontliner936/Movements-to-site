@@ -10,6 +10,8 @@ import JobDetail from "./pages/JobDetail";
 import SubmitOpportunity from "./pages/SubmitOpportunity";
 import ContactUs from "./pages/ContactUs";
 import Announcements from "./pages/Announcements";
+import MichongoUpdates from "./pages/MichongoUpdates";
+import MichongoUpdateDetail from "./pages/MichongoUpdateDetail";
 import CompanyProfile from "./pages/CompanyProfile";
 import CvServices from "./pages/CvServices";
 import MoreJobs from "./pages/MoreJobs";
@@ -29,6 +31,8 @@ function Router() {
     <Route path="/submit" component={SubmitOpportunity} />
     <Route path="/contact" component={ContactUs} />
     <Route path="/announcements" component={Announcements} />
+    <Route path="/updates" component={MichongoUpdates} />
+    <Route path="/updates/:slug" component={MichongoUpdateDetail} />
     <Route path="/companies/:id" component={CompanyProfile} />
     <Route path="/cv-services" component={CvServices} />
     <Route path="/more-jobs" component={MoreJobs} />

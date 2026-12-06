@@ -141,3 +141,15 @@ export type Announcement = {
   linkUrl: string | null; linkLabel: string | null; status: "draft" | "published";
   publishedAt: string | null; createdAt: string;
 };
+
+export type MichongoUpdateCategory = "matokeo" | "habari" | "matangazo" | "events" | "opportunities" | "other";
+export const michongoUpdateCategories: Array<{ value: MichongoUpdateCategory; label: string }> = [
+  { value: "matokeo", label: "Matokeo" }, { value: "habari", label: "Habari" }, { value: "matangazo", label: "Matangazo" },
+  { value: "events", label: "Events" }, { value: "opportunities", label: "Opportunities" }, { value: "other", label: "Other" },
+];
+export type MichongoUpdate = {
+  id: number; slug: string; title: string; category: MichongoUpdateCategory; excerpt: string | null; content: string | null;
+  imageUrl: string | null; imageCaption: string | null; pdfUrl: string | null; pdfName: string | null;
+  linkUrl: string | null; linkLabel: string | null; status: "draft" | "published"; featured: boolean;
+  publishedAt: string | null; createdAt: string; updatedAt?: string;
+};

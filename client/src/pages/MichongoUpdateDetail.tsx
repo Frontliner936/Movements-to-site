@@ -1,0 +1,60 @@
+import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Copy, ExternalLink, FileText, Share2 } from "lucide-react";
+import { Brand } from "@/components/Brand";
+import { SiteFooter } from "@/components/SiteFooter";
+import { api, michongoUpdateCategories, type MichongoUpdate } from "@/lib/api";
+
+function categoryLabel(value: MichongoUpdate["category"]) { return michongoUpdateCategories.find(item => item.value === value)?.label ?? "Update"; }
+function ArticleContent({ content }: { content: string | null }) {
+  if (!content) return null;
+  return <div className="michongo-article-content">{content.split(/\n{2,}/).map((block, index) => {
+    const trimmed = block.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith("## ")) return <h2 key={index}>{trimmed.slice(3)}</h2>;
+    const lines = trimmed.split("\n");
+    if (lines.every(line => line.trim().startsWith("- "))) return <ul key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{line.trim().slice(2)}</li>)}</ul>;
+    return <p key={index}>{lines.map((line, lineIndex) => <span key={lineIndex}>{line}{lineIndex < lines.length - 1 && <br />}</span>)}</p>;
+  })}</div>;
+}
+
+export default function MichongoUpdateDetail({ params }: { params: { slug: string } }) {
+  const [item, setItem] = useState<MichongoUpdate | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    api<{ update: MichongoUpdate }>(`/api/gm/michongo-updates/${encodeURIComponent(params.slug)}`)
+      .then(data => { setItem(data.update); document.title = `${data.update.title} — Michongo Updates`; })
+      .catch(reason => setError(reason instanceof Error ? reason.message : "This update could not be loaded."))
+      .finally(() => setLoading(false));
+  }, [params.slug]);
+  async function copyLink() { try { await navigator.clipboard.writeText(window.location.href); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); } }
+  async function share() { if (!item) return; if (navigator.share) await navigator.share({ title: item.title, text: item.excerpt ?? item.title, url: window.location.href }).catch(() => undefined); else await copyLink(); }
+  if (loading) return <div className="site-shell"><main className="michongo-detail-page"><p className="michongo-updates-empty">Loading update…</p></main></div>;
+  if (error || !item) return <div className="site-shell"><main className="michongo-detail-page"><a href="/updates" className="back-link"><ArrowLeft size={14} /> Back to Michongo Updates</a><div className="submission-error">{error || "This update was not found."}</div></main></div>;
+  const encodedUrl = encodeURIComponent(window.location.href);
+  const encodedTitle = encodeURIComponent(item.title);
+  return <div className="site-shell michongo-detail-shell">
+    <header className="site-header"><div className="header-inner"><Brand /><div className="header-actions"><a className="header-submit-link" href="/submit">Post a job <ArrowRight size={14} /></a><a className="header-admin-link" href="/">Opportunities</a></div></div></header>
+    <main className="michongo-detail-page"><a href="/updates" className="back-link"><ArrowLeft size={14} /> Back to Michongo Updates</a>
+      <article className="michongo-article">
+        <div className="michongo-article-heading"><span className="michongo-update-label">{categoryLabel(item.category)}</span><h1>{item.title}</h1><div className="michongo-article-meta"><CalendarDays size={14} /> Published {new Date(item.publishedAt ?? item.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</div></div>
+        {item.imageUrl && <figure className="michongo-article-image"><img src={item.imageUrl} alt={item.imageCaption || item.title} />{item.imageCaption && <figcaption>{item.imageCaption}</figcaption>}</figure>}
+        {item.excerpt && <p className="michongo-article-lead">{item.excerpt}</p>}
+        <ArticleContent content={item.content} />
+        <div className="michongo-article-actions">
+          {item.pdfUrl && <a className="secondary-button" href={item.pdfUrl} download={item.pdfName || "michongo-update.pdf"}><FileText size={15} />Download PDF</a>}
+          {item.linkUrl && <a className="secondary-button" href={item.linkUrl} target="_blank" rel="noopener noreferrer nofollow">{item.linkLabel || "Open official link"}<ExternalLink size={15} /></a>}
+        </div>
+        <div className="michongo-share"><strong><Share2 size={15} /> Share this update</strong><div className="michongo-share-buttons">
+          <a href={`https://api.whatsapp.com/send?text=${encodedTitle}%20${encodedUrl}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`} target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a href={`https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`} target="_blank" rel="noopener noreferrer">Telegram</a>
+          <a href={`https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`} target="_blank" rel="noopener noreferrer">X</a>
+          <button type="button" onClick={() => void copyLink()}>{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copied" : "Copy link"}</button>
+          <button type="button" onClick={() => void share()}><Share2 size={14} />More</button>
+        </div></div>
+      </article>
+    </main><SiteFooter />
+  </div>;
+}

@@ -151,6 +151,27 @@ export const announcements = mysqlTable("gm_announcements", {
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 });
 
+/** Separate editorial updates feed; intentionally independent from announcements. */
+export const michongoUpdates = mysqlTable("gm_michongo_updates", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 320 }).notNull().unique(),
+  title: varchar("title", { length: 320 }).notNull(),
+  category: mysqlEnum("category", ["matokeo", "habari", "matangazo", "events", "opportunities", "other"]).default("habari").notNull(),
+  excerpt: varchar("excerpt", { length: 600 }),
+  content: text("content"),
+  imageUrl: varchar("image_url", { length: 2048 }),
+  imageCaption: varchar("image_caption", { length: 600 }),
+  pdfUrl: varchar("pdf_url", { length: 2048 }),
+  pdfName: varchar("pdf_name", { length: 240 }),
+  linkUrl: varchar("link_url", { length: 2048 }),
+  linkLabel: varchar("link_label", { length: 120 }),
+  status: mysqlEnum("status", ["draft", "published"]).default("draft").notNull(),
+  featured: boolean("featured").default(false).notNull(),
+  publishedAt: timestamp("published_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, table => [index("gm_michongo_updates_feed").on(table.status, table.publishedAt), index("gm_michongo_updates_category").on(table.category, table.publishedAt)]);
+
 /** Aggregate site event totals; no visitor identifiers or request details are stored. */
 export const siteMetrics = mysqlTable("gm_site_metrics", {
   metricKey: varchar("metric_key", { length: 80 }).primaryKey(),
