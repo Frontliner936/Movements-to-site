@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, count, desc, eq, inArray, max, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, max, ne, sql } from "drizzle-orm";
 import { Router } from "express";
 import type { Request, Response } from "express";
 import sharp from "sharp";
 import { ensureGeoVisitorTotalsTable, getDb } from "../db";
-import { announcements, companies, contactMessages, geoVisitorTotals, jobs, jobReactions, jobViewers, memberAccounts, memberProfiles, michongoUpdates, pendingJobs, recruiterAccounts, scanSchedules, siteMetrics, sources } from "../../drizzle/schema";
+import { announcements, companies, contactMessages, geoVisitorTotals, jobs, jobReactions, jobViewers, memberAccounts, memberProfiles, michongoUpdateViews, michongoUpdates, pendingJobs, recruiterAccounts, scanSchedules, siteMetrics, sources } from "../../drizzle/schema";
 import { ADMIN_EMAIL, isAdmin, login, logout, requireAdmin, requireSameOrigin } from "./auth";
 import { runSource } from "./source-runner";
 import { validateSourceUrl, type SourceType } from "./collector";
@@ -588,7 +588,10 @@ function normalizeMichongoUpdate(body: any, old?: typeof michongoUpdates.$inferS
 }
 router.get("/michongo-updates", async (_req, res) => {
   const db = await getDb(); if (!db) return sendDbUnavailable(res);
-  return res.json({ updates: await db.select().from(michongoUpdates).orderBy(desc(michongoUpdates.createdAt)).limit(500) });
+  const updates = await db.select().from(michongoUpdates).orderBy(desc(michongoUpdates.createdAt)).limit(500);
+  const stats = await db.select({ updateId: michongoUpdateViews.updateId, uniqueViewers: count(michongoUpdateViews.id), totalViews: sql<number>`coalesce(sum(${michongoUpdateViews.viewCount}), 0)` }).from(michongoUpdateViews).groupBy(michongoUpdateViews.updateId);
+  const statsByUpdate = new Map(stats.map(item => [item.updateId, { uniqueViewers: Number(item.uniqueViewers), totalViews: Number(item.totalViews) }]));
+  return res.json({ updates: updates.map(item => ({ ...item, stats: statsByUpdate.get(item.id) ?? { uniqueViewers: 0, totalViews: 0 } })) });
 });
 router.post("/michongo-updates", async (req, res) => {
   const db = await getDb(); if (!db) return sendDbUnavailable(res);

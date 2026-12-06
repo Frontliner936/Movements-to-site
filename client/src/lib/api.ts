@@ -151,5 +151,5 @@ export type MichongoUpdate = {
   id: number; slug: string; title: string; category: MichongoUpdateCategory; excerpt: string | null; content: string | null;
   imageUrl: string | null; imageCaption: string | null; pdfUrl: string | null; pdfName: string | null;
   linkUrl: string | null; linkLabel: string | null; status: "draft" | "published"; featured: boolean;
-  publishedAt: string | null; createdAt: string; updatedAt?: string;
+  publishedAt: string | null; createdAt: string; updatedAt?: string; stats?: { uniqueViewers: number; totalViews: number };
 };

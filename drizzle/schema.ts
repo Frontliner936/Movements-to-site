@@ -172,6 +172,16 @@ export const michongoUpdates = mysqlTable("gm_michongo_updates", {
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 }, table => [index("gm_michongo_updates_feed").on(table.status, table.publishedAt), index("gm_michongo_updates_category").on(table.category, table.publishedAt)]);
 
+/** Anonymous, hashed browser-level readership totals for Michongo Updates. */
+export const michongoUpdateViews = mysqlTable("gm_michongo_update_views", {
+  id: int("id").autoincrement().primaryKey(),
+  updateId: int("update_id").notNull().references(() => michongoUpdates.id, { onDelete: "cascade" }),
+  visitorHash: varchar("visitor_hash", { length: 64 }).notNull(),
+  viewCount: int("view_count").default(1).notNull(),
+  firstViewedAt: timestamp("first_viewed_at").defaultNow().notNull(),
+  lastViewedAt: timestamp("last_viewed_at").defaultNow().onUpdateNow().notNull(),
+}, table => [uniqueIndex("gm_michongo_update_viewer_unique").on(table.updateId, table.visitorHash), index("gm_michongo_update_views_update").on(table.updateId)]);
+
 /** Aggregate site event totals; no visitor identifiers or request details are stored. */
 export const siteMetrics = mysqlTable("gm_site_metrics", {
   metricKey: varchar("metric_key", { length: 80 }).primaryKey(),

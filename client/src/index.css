@@ -2479,3 +2479,8 @@ img.brand-mark { display: block; object-fit: contain; border-radius: 22%; box-sh
 @media (max-width:900px) { .michongo-updates-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .michongo-updates-toolbar { align-items:stretch; flex-direction:column; } .michongo-category-tabs { justify-content:flex-start; } }
 @media (max-width:620px) { .michongo-updates-page, .michongo-detail-page { width:calc(100% - 28px); padding-top:24px; } .michongo-updates-grid { grid-template-columns:1fr; } .michongo-update-card > img, .michongo-update-card-placeholder { height:210px; } .michongo-article { padding:22px 17px; } .michongo-article-heading h1 { font-size:44px; } }
 .michongo-share-buttons a svg, .michongo-share-buttons button svg { width:14px; height:14px; flex:none; }
+.michongo-admin-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0 0 22px; }
+.michongo-admin-stats > div { padding:16px 18px; border:1px solid var(--line); border-radius:4px 14px 4px 4px; background:var(--white); }
+.michongo-admin-stats span, .michongo-admin-stats small { display:block; color:var(--muted-text); font-size:11px; }
+.michongo-admin-stats strong { display:block; margin:6px 0 3px; color:var(--ink); font-family:var(--font-display); font-size:32px; font-weight:500; }
+@media (max-width:700px) { .michongo-admin-stats { grid-template-columns:1fr; } }

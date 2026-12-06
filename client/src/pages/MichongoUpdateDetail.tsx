@@ -25,7 +25,9 @@ export default function MichongoUpdateDetail({ params }: { params: { slug: strin
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   useEffect(() => {
-    api<{ update: MichongoUpdate }>(`/api/gm/michongo-updates/${encodeURIComponent(params.slug)}`)
+    const encodedSlug = encodeURIComponent(params.slug);
+    void api(`/api/gm/michongo-updates/${encodedSlug}/view`, { method: "POST", body: "{}" }).catch(() => undefined);
+    api<{ update: MichongoUpdate }>(`/api/gm/michongo-updates/${encodedSlug}`)
       .then(data => { setItem(data.update); document.title = `${data.update.title} — Michongo Updates`; })
       .catch(reason => setError(reason instanceof Error ? reason.message : "This update could not be loaded."))
       .finally(() => setLoading(false));

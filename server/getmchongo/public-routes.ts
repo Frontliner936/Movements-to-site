@@ -4,7 +4,7 @@ import { and, count, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { Router } from "express";
 import type { Request } from "express";
 import { ensureGeoVisitorTotalsTable, getDb } from "../db";
-import { announcements, companies, contactMessages, geoVisitorTotals, jobs, jobReactions, jobViewers, memberFavorites, michongoUpdates, pendingJobs, siteMetrics } from "../../drizzle/schema";
+import { announcements, companies, contactMessages, geoVisitorTotals, jobs, jobReactions, jobViewers, memberFavorites, michongoUpdateViews, michongoUpdates, pendingJobs, siteMetrics } from "../../drizzle/schema";
 import { requireSameOrigin } from "./auth";
 import { getActiveMemberId } from "./member-auth";
 import { findDuplicateMatches } from "./duplicates";
@@ -123,6 +123,18 @@ export function createPublicRouter() {
     }
     const rows = await db.select().from(michongoUpdates).where(and(...predicates)).orderBy(desc(michongoUpdates.featured), desc(michongoUpdates.publishedAt), desc(michongoUpdates.createdAt)).limit(200);
     return res.json({ updates: rows, categories: [...new Set(rows.map(item => item.category))] });
+  });
+  router.post("/michongo-updates/:slug/view", async (req, res) => {
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "Michongo Update statistics are temporarily unavailable." });
+    const key = visitorKey(req);
+    if (!key) return res.json({ recorded: false });
+    const slug = String(req.params.slug ?? "").trim().slice(0, 320);
+    const [item] = await db.select({ id: michongoUpdates.id }).from(michongoUpdates).where(and(eq(michongoUpdates.slug, slug), eq(michongoUpdates.status, "published"))).limit(1);
+    if (!item) return res.status(404).json({ error: "Michongo Update not found." });
+    const visitorHash = createHash("sha256").update(key).digest("hex");
+    await db.insert(michongoUpdateViews).values({ updateId: item.id, visitorHash }).onDuplicateKeyUpdate({ set: { viewCount: sql`${michongoUpdateViews.viewCount} + 1`, lastViewedAt: sql`CURRENT_TIMESTAMP` } });
+    return res.json({ recorded: true });
   });
   router.get("/michongo-updates/:slug", async (req, res) => {
     const db = await getDb();
