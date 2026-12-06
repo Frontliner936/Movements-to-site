@@ -2449,7 +2449,7 @@ img.brand-mark { display: block; object-fit: contain; border-radius: 22%; box-sh
 .michongo-update-card { display:flex; flex-direction:column; min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:4px 22px 4px 4px; background:var(--white); transition:transform .2s ease,box-shadow .2s ease; }
 .michongo-update-card:hover { transform:translateY(-3px); box-shadow:0 16px 34px rgba(29,67,51,.10); }
 .michongo-update-card.featured { border-color:#e0b95d; box-shadow:0 6px 20px rgba(128,86,0,.08); }
-.michongo-update-card > img, .michongo-update-card-placeholder { width:100%; height:190px; object-fit:cover; background:linear-gradient(135deg,#e7efe7,#fff4d7); }
+.michongo-update-card > img, .michongo-update-card-placeholder { width:100%; height:190px; object-fit:contain; background:linear-gradient(135deg,#e7efe7,#fff4d7); }
 .michongo-update-card-placeholder { display:grid; place-items:center; color:var(--green); }
 .michongo-update-card-body { display:flex; flex:1; flex-direction:column; padding:19px; }
 .michongo-update-meta, .michongo-article-meta { display:flex; align-items:center; gap:12px; flex-wrap:wrap; color:var(--muted-text); font-size:11px; }
@@ -2463,7 +2463,7 @@ img.brand-mark { display: block; object-fit: contain; border-radius: 22%; box-sh
 .michongo-article { margin-top:24px; padding:clamp(22px,5vw,58px); border:1px solid var(--line); background:var(--white); }
 .michongo-article-heading h1 { font-family:var(--font-display); font-size:clamp(40px,6vw,74px); line-height:.96; letter-spacing:-.055em; font-weight:500; margin:15px 0 16px; }
 .michongo-article-image { margin:28px 0; }
-.michongo-article-image img { display:block; width:100%; max-height:540px; object-fit:cover; }
+.michongo-article-image img { display:block; width:100%; max-height:540px; object-fit:contain; background:#f0f3ee; }
 .michongo-article-image figcaption { color:var(--muted-text); font-size:12px; margin-top:8px; }
 .michongo-article-lead { font-size:19px; line-height:1.65; color:#4f635a; margin:26px 0; }
 .michongo-article-content { color:#42564d; font-size:16px; line-height:1.85; }
