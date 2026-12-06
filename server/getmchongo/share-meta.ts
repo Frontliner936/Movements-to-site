@@ -64,6 +64,18 @@ export function getRequestPublicOrigin(req: Request): string | null {
   }
 }
 
+function getShareRequestOrigin(req: Request): string | null {
+  const origin = getRequestPublicOrigin(req);
+  if (origin) return origin;
+  const host = (req.get("x-forwarded-host") || req.get("host"))?.split(",", 1)[0]?.trim();
+  if (!host || host.length > 255 || /[\s/@\\?#]/.test(host) || /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)) return null;
+  try {
+    const parsed = new URL(`https://${host}`);
+    if (parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) return null;
+    return parsed.origin;
+  } catch { return null; }
+}
+
 function plainText(value: string | null | undefined): string {
   return String(value ?? "")
     .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
@@ -339,7 +351,7 @@ export function registerJobShareMetadata(app: Express): void {
       const slug = decodeURIComponent(String(req.params.slug ?? "")).slice(0, 320);
       const [update] = await db.select().from(michongoUpdates).where(and(eq(michongoUpdates.slug, slug), eq(michongoUpdates.status, "published"))).limit(1);
       if (!update) return sendImageNotFound(res);
-      const origin = getRequestPublicOrigin(req); const key = storageObjectKey(update.imageUrl, origin); if (!key) return sendImageNotFound(res);
+      const origin = getShareRequestOrigin(req); const key = storageObjectKey(update.imageUrl, origin); if (!key) return sendImageNotFound(res);
       const cacheKey = `update:${update.id}:${updatedMillis(update.updatedAt)}:${key}`;
       let card = generatedCardCache.get(cacheKey);
       if (!card) {
@@ -358,7 +370,7 @@ export function registerJobShareMetadata(app: Express): void {
       if (!update) return res.set("X-Robots-Tag", "noindex").status(404).type("html").send(missingPage("Update not found", "This Michongo Update is not available."));
       let html = await readIndexTemplate();
       if (process.env.NODE_ENV === "development") { const vite = req.app.locals.webdevVite as { transformIndexHtml?: (url: string, content: string) => Promise<string> } | undefined; if (vite?.transformIndexHtml) html = await vite.transformIndexHtml(req.originalUrl, html); }
-      html = renderUpdateShareHtml(html, update, getRequestPublicOrigin(req));
+      html = renderUpdateShareHtml(html, update, getShareRequestOrigin(req));
       return res.set({ "Cache-Control": "no-cache", "Content-Type": "text/html; charset=utf-8" }).status(200).send(html);
     } catch (error) { console.error("Unable to render Michongo Update share metadata:", error instanceof Error ? error.message : "Unknown error"); return res.status(503).type("html").send(missingPage("Update unavailable", "Please try again shortly.")); }
   });
