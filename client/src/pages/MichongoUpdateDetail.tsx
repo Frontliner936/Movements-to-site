@@ -1,21 +1,32 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, Copy, ExternalLink, FileText, Share2 } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { SiteFooter } from "@/components/SiteFooter";
+import { WHATSAPP_CHANNEL_URL } from "@/components/WhatsAppChannelLink";
 import { api, michongoUpdateCategories, type MichongoUpdate } from "@/lib/api";
 import { FaLinkedin } from "react-icons/fa6";
 import { SiFacebook, SiInstagram, SiTelegram, SiWhatsapp, SiX } from "react-icons/si";
 
 function categoryLabel(value: MichongoUpdate["category"]) { return michongoUpdateCategories.find(item => item.value === value)?.label ?? "Update"; }
+function WhatsAppChannelCta() {
+  return <a className="michongo-whatsapp-cta" href={WHATSAPP_CHANNEL_URL} target="_blank" rel="noopener noreferrer" aria-label="KUJIUNGA NASI WHATSAPP">
+    KUJIUNGA NASI WHATSAPP
+  </a>;
+}
 function ArticleContent({ content }: { content: string | null }) {
-  if (!content) return null;
-  return <div className="michongo-article-content">{content.split(/\n{2,}/).map((block, index) => {
+  if (!content) return <div className="michongo-article-content"><WhatsAppChannelCta /></div>;
+  const blocks = content.split(/\n{2,}/);
+  const middleIndex = Math.max(1, Math.ceil(blocks.length / 2));
+  return <div className="michongo-article-content">{blocks.map((block, index) => {
     const trimmed = block.trim();
-    if (!trimmed) return null;
-    if (trimmed.startsWith("## ")) return <h2 key={index}>{trimmed.slice(3)}</h2>;
-    const lines = trimmed.split("\n");
-    if (lines.every(line => line.trim().startsWith("- "))) return <ul key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{line.trim().slice(2)}</li>)}</ul>;
-    return <p key={index}>{lines.map((line, lineIndex) => <span key={lineIndex}>{line}{lineIndex < lines.length - 1 && <br />}</span>)}</p>;
+    let renderedBlock: ReactNode = null;
+    if (trimmed.startsWith("## ")) renderedBlock = <h2 key={index}>{trimmed.slice(3)}</h2>;
+    else {
+      const lines = trimmed.split("\n");
+      if (lines.every(line => line.trim().startsWith("- "))) renderedBlock = <ul key={index}>{lines.map((line, itemIndex) => <li key={itemIndex}>{line.trim().slice(2)}</li>)}</ul>;
+      else if (trimmed) renderedBlock = <p key={index}>{lines.map((line, lineIndex) => <span key={lineIndex}>{line}{lineIndex < lines.length - 1 && <br />}</span>)}</p>;
+    }
+    return <Fragment key={`article-block-${index}`}>{renderedBlock}{index + 1 === middleIndex && <WhatsAppChannelCta />}</Fragment>;
   })}</div>;
 }
 
@@ -44,6 +55,7 @@ export default function MichongoUpdateDetail({ params }: { params: { slug: strin
     <main className="michongo-detail-page"><a href="/updates" className="back-link"><ArrowLeft size={14} /> Back to Michongo Updates</a>
       <article className="michongo-article">
         <div className="michongo-article-heading"><span className="michongo-update-label">{categoryLabel(item.category)}</span><h1>{item.title}</h1><div className="michongo-article-meta"><CalendarDays size={14} /> Published {new Date(item.publishedAt ?? item.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</div></div>
+        <WhatsAppChannelCta />
         {item.imageUrl && <figure className="michongo-article-image"><img src={item.imageUrl} alt={item.imageCaption || item.title} />{item.imageCaption && <figcaption>{item.imageCaption}</figcaption>}</figure>}
         {item.excerpt && <p className="michongo-article-lead">{item.excerpt}</p>}
         <ArticleContent content={item.content} />
