@@ -3,6 +3,8 @@ import { ArrowLeft, ArrowRight, CalendarDays, Check, Copy, ExternalLink, FileTex
 import { Brand } from "@/components/Brand";
 import { SiteFooter } from "@/components/SiteFooter";
 import { api, michongoUpdateCategories, type MichongoUpdate } from "@/lib/api";
+import { FaLinkedin } from "react-icons/fa6";
+import { SiFacebook, SiInstagram, SiTelegram, SiWhatsapp, SiX } from "react-icons/si";
 
 function categoryLabel(value: MichongoUpdate["category"]) { return michongoUpdateCategories.find(item => item.value === value)?.label ?? "Update"; }
 function ArticleContent({ content }: { content: string | null }) {
@@ -29,6 +31,7 @@ export default function MichongoUpdateDetail({ params }: { params: { slug: strin
       .finally(() => setLoading(false));
   }, [params.slug]);
   async function copyLink() { try { await navigator.clipboard.writeText(window.location.href); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); } }
+  async function shareToInstagram() { await copyLink(); window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer"); }
   async function share() { if (!item) return; if (navigator.share) await navigator.share({ title: item.title, text: item.excerpt ?? item.title, url: window.location.href }).catch(() => undefined); else await copyLink(); }
   if (loading) return <div className="site-shell"><main className="michongo-detail-page"><p className="michongo-updates-empty">Loading update…</p></main></div>;
   if (error || !item) return <div className="site-shell"><main className="michongo-detail-page"><a href="/updates" className="back-link"><ArrowLeft size={14} /> Back to Michongo Updates</a><div className="submission-error">{error || "This update was not found."}</div></main></div>;
@@ -47,10 +50,12 @@ export default function MichongoUpdateDetail({ params }: { params: { slug: strin
           {item.linkUrl && <a className="secondary-button" href={item.linkUrl} target="_blank" rel="noopener noreferrer nofollow">{item.linkLabel || "Open official link"}<ExternalLink size={15} /></a>}
         </div>
         <div className="michongo-share"><strong><Share2 size={15} /> Share this update</strong><div className="michongo-share-buttons">
-          <a href={`https://api.whatsapp.com/send?text=${encodedTitle}%20${encodedUrl}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-          <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`} target="_blank" rel="noopener noreferrer">Facebook</a>
-          <a href={`https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`} target="_blank" rel="noopener noreferrer">Telegram</a>
-          <a href={`https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`} target="_blank" rel="noopener noreferrer">X</a>
+          <a href={`https://api.whatsapp.com/send?text=${encodedTitle}%20${encodedUrl}`} target="_blank" rel="noopener noreferrer"><SiWhatsapp aria-hidden="true" />WhatsApp</a>
+          <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`} target="_blank" rel="noopener noreferrer"><SiFacebook aria-hidden="true" />Facebook</a>
+          <a href={`https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`} target="_blank" rel="noopener noreferrer"><SiTelegram aria-hidden="true" />Telegram</a>
+          <a href={`https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`} target="_blank" rel="noopener noreferrer"><SiX aria-hidden="true" />X</a>
+          <a href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`} target="_blank" rel="noopener noreferrer"><FaLinkedin aria-hidden="true" />LinkedIn</a>
+          <button type="button" onClick={() => void shareToInstagram()}><SiInstagram aria-hidden="true" />Instagram</button>
           <button type="button" onClick={() => void copyLink()}>{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copied" : "Copy link"}</button>
           <button type="button" onClick={() => void share()}><Share2 size={14} />More</button>
         </div></div>
