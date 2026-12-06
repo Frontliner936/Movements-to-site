@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import { companies, jobs } from "../../drizzle/schema";
+import { companies, jobs, michongoUpdates } from "../../drizzle/schema";
 import { readLocalFile } from "./local-storage";
 import { getDb } from "../db";
 
@@ -297,7 +297,71 @@ function sendImageNotFound(res: Response): void {
   res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }).status(404).end();
 }
 
+type ShareUpdate = Pick<typeof michongoUpdates.$inferSelect, "id" | "slug" | "title" | "excerpt" | "content" | "imageUrl" | "imageCaption" | "updatedAt">;
+type UpdateShareMetadata = JobShareMetadata;
+
+function buildUpdateShareMetadata(update: ShareUpdate, origin: string | null): UpdateShareMetadata {
+  const title = `${fieldText(update.title)} | Michongo Updates`;
+  const description = (plainText(update.excerpt) || plainText(update.content) || fieldText(update.title)).slice(0, 240);
+  const sourceImageUrl = safeAbsoluteUrl(update.imageUrl, origin);
+  const objectKey = storageObjectKey(update.imageUrl, origin);
+  const shareMillis = updatedMillis(update.updatedAt);
+  const generatedImagePath = `/og/updates/${encodeURIComponent(update.slug)}.jpg?v=${shareMillis}`;
+  const imageUrl = objectKey ? (origin ? new URL(generatedImagePath, origin).href : generatedImagePath) : sourceImageUrl;
+  return { title, description, canonicalUrl: origin ? new URL(`/updates/${encodeURIComponent(update.slug)}`, origin).href : null, imageUrl, sourceImageUrl, imageAlt: fieldText(update.imageCaption) || fieldText(update.title), imageWidth: objectKey ? SHARE_IMAGE_WIDTH : null, imageHeight: objectKey ? SHARE_IMAGE_HEIGHT : null, imageType: objectKey ? "image/jpeg" : directImageType(imageUrl), shareVersion: update.imageUrl ? String(shareMillis) : null };
+}
+
+function renderUpdateShareHtml(template: string, update: ShareUpdate, origin: string | null): string {
+  const metadata = buildUpdateShareMetadata(update, origin);
+  let html = template.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtml(metadata.title)}</title>`);
+  html = setMeta(html, "name", "description", metadata.description);
+  html = setMeta(html, "property", "og:type", "article"); html = setMeta(html, "property", "og:site_name", "Get Mchongo");
+  html = setMeta(html, "property", "og:title", metadata.title); html = setMeta(html, "property", "og:description", metadata.description);
+  html = setMeta(html, "name", "twitter:card", metadata.imageUrl ? "summary_large_image" : "summary"); html = setMeta(html, "name", "twitter:title", metadata.title); html = setMeta(html, "name", "twitter:description", metadata.description);
+  if (metadata.canonicalUrl) { html = setMeta(html, "property", "og:url", metadata.canonicalUrl); html = setCanonical(html, metadata.canonicalUrl); }
+  if (metadata.imageUrl) {
+    html = setMeta(html, "property", "og:image", metadata.imageUrl); html = setMeta(html, "property", "og:image:secure_url", metadata.imageUrl);
+    if (metadata.imageType) html = setMeta(html, "property", "og:image:type", metadata.imageType);
+    if (metadata.imageWidth) html = setMeta(html, "property", "og:image:width", String(metadata.imageWidth));
+    if (metadata.imageHeight) html = setMeta(html, "property", "og:image:height", String(metadata.imageHeight));
+    html = setMeta(html, "property", "og:image:alt", metadata.imageAlt); html = setMeta(html, "name", "twitter:image", metadata.imageUrl); html = setMeta(html, "name", "twitter:image:alt", metadata.imageAlt);
+  }
+  const image = metadata.imageUrl ? `<img src="${escapeHtml(metadata.imageUrl)}" alt="${escapeHtml(metadata.imageAlt)}" style="max-width:100%;height:auto" />` : "";
+  const content = plainText(update.content).slice(0, 12000);
+  const body = `<main><article>${image}<p>GET MCHONGO · MICHONGO UPDATES</p><h1>${escapeHtml(fieldText(update.title))}</h1>${update.excerpt ? `<p>${escapeHtml(plainText(update.excerpt))}</p>` : ""}${content ? `<p>${escapeHtml(content)}</p>` : ""}</article></main>`;
+  return html.replace(/<div\s+id="root">\s*<\/div>/i, `<div id="root">${body}</div>`);
+}
+
 export function registerJobShareMetadata(app: Express): void {
+  app.get("/og/updates/:slug.jpg", async (req: Request, res: Response) => {
+    try {
+      const db = await getDb(); if (!db) return res.status(503).set("Cache-Control", "no-store").end();
+      const slug = decodeURIComponent(String(req.params.slug ?? "")).slice(0, 320);
+      const [update] = await db.select().from(michongoUpdates).where(and(eq(michongoUpdates.slug, slug), eq(michongoUpdates.status, "published"))).limit(1);
+      if (!update) return sendImageNotFound(res);
+      const origin = getRequestPublicOrigin(req); const key = storageObjectKey(update.imageUrl, origin); if (!key) return sendImageNotFound(res);
+      const cacheKey = `update:${update.id}:${updatedMillis(update.updatedAt)}:${key}`;
+      let card = generatedCardCache.get(cacheKey);
+      if (!card) {
+        card = await makeShareCardImage(await downloadStoredImage(key));
+        if (generatedCardCache.size >= MAX_CARD_CACHE_SIZE) { const oldest = generatedCardCache.keys().next().value; if (oldest) generatedCardCache.delete(oldest); }
+        generatedCardCache.set(cacheKey, card);
+      }
+      return res.set({ "Cache-Control": "public, max-age=3600, s-maxage=86400", "Content-Type": "image/jpeg", "Content-Length": String(card.byteLength), "X-Content-Type-Options": "nosniff" }).status(200).send(card);
+    } catch { return res.status(503).set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }).end(); }
+  });
+  app.get("/updates/:slug", async (req: Request, res: Response) => {
+    try {
+      const db = await getDb(); if (!db) return res.status(503).type("html").send(missingPage("Updates are unavailable", "Please try again shortly."));
+      const slug = decodeURIComponent(String(req.params.slug ?? "")).slice(0, 320);
+      const [update] = await db.select().from(michongoUpdates).where(and(eq(michongoUpdates.slug, slug), eq(michongoUpdates.status, "published"))).limit(1);
+      if (!update) return res.set("X-Robots-Tag", "noindex").status(404).type("html").send(missingPage("Update not found", "This Michongo Update is not available."));
+      let html = await readIndexTemplate();
+      if (process.env.NODE_ENV === "development") { const vite = req.app.locals.webdevVite as { transformIndexHtml?: (url: string, content: string) => Promise<string> } | undefined; if (vite?.transformIndexHtml) html = await vite.transformIndexHtml(req.originalUrl, html); }
+      html = renderUpdateShareHtml(html, update, getRequestPublicOrigin(req));
+      return res.set({ "Cache-Control": "no-cache", "Content-Type": "text/html; charset=utf-8" }).status(200).send(html);
+    } catch (error) { console.error("Unable to render Michongo Update share metadata:", error instanceof Error ? error.message : "Unknown error"); return res.status(503).type("html").send(missingPage("Update unavailable", "Please try again shortly.")); }
+  });
   app.get("/og/jobs/:id.jpg", async (req: Request, res: Response) => {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id < 1) return sendImageNotFound(res);
