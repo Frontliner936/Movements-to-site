@@ -36,6 +36,8 @@ Get Mchongo is a React / Express / Drizzle job and opportunity site with a MySQL
 
 This repository includes a Cloudflare Worker/Container adapter in `cloudflare/worker.ts` and `wrangler.jsonc`. Cloudflare Workers alone cannot run the Docker-based Express application, OCR tools, translation runtime, and MySQL driver; Cloudflare Containers runs the existing `Dockerfile` behind the Worker instead.
 
+Cloudflare Containers requires a Workers Paid plan. A deployment may successfully build the Docker image and still fail at the Cloudflare Containers API if the account does not have Containers enabled.
+
 1. Install Wrangler and authenticate with the Cloudflare account that owns the `frontlinertech.workers.dev` subdomain: `pnpm add -D wrangler` followed by `pnpm exec wrangler login`.
 2. Create the Worker secrets without committing them: `pnpm exec wrangler secret put DATABASE_URL`, `ADMIN_PASSWORD`, `MEMBER_SESSION_SECRET`, and `RECRUITER_SESSION_SECRET`. Add `PUBLIC_SITE_ORIGIN` as a Worker variable or secret, using the final HTTPS site URL. Add the SMTP variables only if email alerts are enabled.
 3. Deploy the Worker and container with `pnpm cf:deploy`. The first deployment builds and uploads the Docker image and may take several minutes while the Container is provisioned.

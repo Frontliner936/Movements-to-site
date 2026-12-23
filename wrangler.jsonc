@@ -9,11 +9,7 @@
     {
       "class_name": "GetMchongoContainer",
       "scheduling_policy": "durable_object",
-      "images": {
-        "base": {
-          "dockerfile": "./Dockerfile"
-        }
-      }
+      "image": "./Dockerfile"
     }
   ],
   "durable_objects": {

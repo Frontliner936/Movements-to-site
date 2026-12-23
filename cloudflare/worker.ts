@@ -36,7 +36,6 @@ export class GetMchongoContainer extends DurableObject {
     const container = this.ctx.container;
     if (!container.running) {
       container.start({
-        image: container.images.base,
         instance: "lite",
         enableInternet: true,
         env: {
