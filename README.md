@@ -32,6 +32,17 @@ Get Mchongo is a React / Express / Drizzle job and opportunity site with a MySQL
 6. Deploy the updated Docker image, then check `https://<your-domain>/api/health`, log in to the admin dashboard, and test an image, a text PDF, a scanned PDF, and an English↔Kiswahili import. Review all extracted and translated fields before saving or publishing.
 7. Scheduled source collection runs within the app process using the existing admin schedule (East Africa Time). Leave one web-service replica running so a schedule slot is not processed by multiple app replicas. No Railway Cron service or Manus Heartbeat credentials are needed.
 
+## Cloudflare Containers deployment
+
+This repository includes a Cloudflare Worker/Container adapter in `cloudflare/worker.ts` and `wrangler.jsonc`. Cloudflare Workers alone cannot run the Docker-based Express application, OCR tools, translation runtime, and MySQL driver; Cloudflare Containers runs the existing `Dockerfile` behind the Worker instead.
+
+1. Install Wrangler and authenticate with the Cloudflare account that owns the `frontlinertech.workers.dev` subdomain: `pnpm add -D wrangler` followed by `pnpm exec wrangler login`.
+2. Create the Worker secrets without committing them: `pnpm exec wrangler secret put DATABASE_URL`, `ADMIN_PASSWORD`, `MEMBER_SESSION_SECRET`, and `RECRUITER_SESSION_SECRET`. Add `PUBLIC_SITE_ORIGIN` as a Worker variable or secret, using the final HTTPS site URL. Add the SMTP variables only if email alerts are enabled.
+3. Deploy the Worker and container with `pnpm cf:deploy`. The first deployment builds and uploads the Docker image and may take several minutes while the Container is provisioned.
+4. Confirm `https://movements-to-site.frontlinertech.workers.dev/api/health` returns `{"status":"ok"}`. Then apply the additive Drizzle migrations to the same MySQL database before enabling features that require them.
+
+The application still expects an external MySQL database through `DATABASE_URL`. Uploaded files written to `/data/uploads` are container-local and should be migrated to an R2-backed storage adapter before relying on Cloudflare Container restarts for durable uploads. Existing database rows and content remain available when the same MySQL database is configured.
+
 ## Job-ad import behavior
 
 - Photos and scanned PDF pages are read on the app server by [Tesseract OCR](https://github.com/tesseract-ocr/tesseract); PDF pages are rendered locally by Poppler. Text-based PDFs are read directly first. Uploads are temporary for the import request and are not attached to a public job listing.

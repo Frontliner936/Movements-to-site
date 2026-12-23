@@ -66,12 +66,6 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setHeroPhotoIndex(index => index === heroPhotos.length ? 0 : index + 1), 5500);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
     let alive = true;
     api<{ total?: number; jobs: Job[] }>("/api/gm/jobs?remote=true")
       .then(data => { if (alive) setRemoteJobsCount(typeof data.total === "number" ? data.total : data.jobs.length); })

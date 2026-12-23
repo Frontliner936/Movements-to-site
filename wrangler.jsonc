@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "movements-to-site",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "containers": [
+    {
+      "class_name": "GetMchongoContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "GET_MCHONGO_CONTAINER",
+        "class_name": "GetMchongoContainer"
+      }
+    ]
+  },
+  "exports": {
+    "GetMchongoContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
+}
