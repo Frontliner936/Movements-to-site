@@ -3,6 +3,9 @@ import { Brand } from "@/components/Brand";
 
 export function SiteFooter() {
   return <footer className="site-footer">
+    <div style={{ display: "flex", justifyContent: "center", padding: "16px 0" }}>
+      <iframe src="/ad-300x250.html" title="Advertisement" width={300} height={250} scrolling="no" style={{ border: 0 }} />
+    </div>
     <div className="footer-main">
       <div className="footer-brand-copy"><Brand light /><p>Made for the next move.</p><span className="footer-brand-note">Jobs, career resources, and opportunities for Tanzanians.</span></div>
       <div className="footer-contact" id="contact">
