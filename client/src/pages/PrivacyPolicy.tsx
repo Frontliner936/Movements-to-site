@@ -16,6 +16,11 @@ const sections: { title: string; points: string[] }[] = [
     "A random identifier in your browser is used to count job visitors, record likes and saves, and limit prize wheel spins. Job visitor counting is skipped when your browser sends Do Not Track.",
     "We use cookies to keep you signed in. We use browser storage to remember identifiers and preferences.",
   ] },
+  { title: "Advertising", points: [
+    "We use Google AdSense to show ads. Third party vendors, including Google, use cookies to serve ads based on your earlier visits to this website or other websites.",
+    "Google's advertising cookies enable it and its partners to serve ads to you based on your visits to this site and other sites on the Internet.",
+    "You can opt out of personalised advertising in Google Ads Settings (adssettings.google.com). You can opt out of some other vendors' cookies for personalised advertising at www.aboutads.info.",
+  ] },
   { title: "How we use information", points: [
     "To run your account, publish and review opportunities, answer messages, check CVs, review recruiter applications, understand site traffic and protect the site from misuse.",
     "We send job alert emails only if you turn them on. You can turn them off in your dashboard.",
