@@ -17,6 +17,7 @@ const sections: { title: string; points: string[] }[] = [
     "We use cookies to keep you signed in. We use browser storage to remember identifiers and preferences.",
   ] },
   { title: "Advertising", points: [
+    "We also use Adsterra to show ads. Adsterra and its advertising partners may collect information such as your IP address, device and browser details, and may use cookies or similar technologies.",
     "We use Google AdSense to show ads. Third party vendors, including Google, use cookies to serve ads based on your earlier visits to this website or other websites.",
     "Google's advertising cookies enable it and its partners to serve ads to you based on your visits to this site and other sites on the Internet.",
     "You can opt out of personalised advertising in Google Ads Settings (adssettings.google.com). You can opt out of some other vendors' cookies for personalised advertising at www.aboutads.info.",
