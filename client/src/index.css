@@ -2487,3 +2487,8 @@ img.brand-mark { display: block; object-fit: contain; border-radius: 22%; box-sh
 .michongo-admin-stats span, .michongo-admin-stats small { display:block; color:var(--muted-text); font-size:11px; }
 .michongo-admin-stats strong { display:block; margin:6px 0 3px; color:var(--ink); font-family:var(--font-display); font-size:32px; font-weight:500; }
 @media (max-width:700px) { .michongo-admin-stats { grid-template-columns:1fr; } }
+
+.privacy-sections { grid-column:1 / -1; max-width:760px; display:grid; gap:26px; padding-bottom:48px; line-height:1.65; }
+.privacy-sections h2 { font-size:20px; margin:0 0 8px; }
+.privacy-sections ul { margin:0; padding-left:20px; list-style:disc; display:grid; gap:6px; }
+.privacy-sections a { text-decoration:underline; }
