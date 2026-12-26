@@ -73,6 +73,14 @@ function FloatingHomeButton() {
   </a>;
 }
 
+function TopAd() {
+  const [location] = useLocation();
+  if (location.startsWith("/admin") || location === "/dashboard") return null;
+  return <div style={{ display: "flex", justifyContent: "center", padding: "8px 0" }}>
+    <iframe src="/ad-300x250.html" title="Advertisement" width={300} height={250} scrolling="no" style={{ border: 0 }} />
+  </div>;
+}
+
 export default function App() {
-  return <ErrorBoundary><ThemeProvider defaultTheme="light"><TooltipProvider><Toaster richColors position="top-right" /><Router /><FloatingHomeButton /></TooltipProvider></ThemeProvider></ErrorBoundary>;
+  return <ErrorBoundary><ThemeProvider defaultTheme="light"><TooltipProvider><Toaster richColors position="top-right" /><TopAd /><Router /><FloatingHomeButton /></TooltipProvider></ThemeProvider></ErrorBoundary>;
 }
