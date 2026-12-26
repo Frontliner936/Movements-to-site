@@ -131,7 +131,9 @@ export default function Home() {
 
         </section>
 
-        <ChristmasChallenge />\n\n        {announcements.length > 0 && (
+        <ChristmasChallenge />
+
+        {announcements.length > 0 && (
           <section className="home-announcements" aria-labelledby="home-announcements-title">
             <div className="home-announcements-heading">
               <div>
