@@ -22,6 +22,7 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import MemberAuth from "./pages/MemberAuth";
 import MemberDashboard from "./pages/MemberDashboard";
 import RecruiterPortal from "./pages/RecruiterPortal";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
 import NotFound from "./pages/NotFound";
 
 function Router() {
@@ -38,6 +39,7 @@ function Router() {
     <Route path="/more-jobs" component={MoreJobs} />
     <Route path="/remote-jobs" component={RemoteJobs} />
     <Route path="/about-us" component={AboutUs} />
+    <Route path="/privacy-policy" component={PrivacyPolicy} />
     <Route path="/admin/login" component={AdminLogin} />
     <Route path="/admin" component={AdminDashboard} />
     <Route path="/signup" component={MemberAuth} />
