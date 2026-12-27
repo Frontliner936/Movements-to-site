@@ -2492,3 +2492,28 @@ img.brand-mark { display: block; object-fit: contain; border-radius: 22%; box-sh
 .privacy-sections h2 { font-size:20px; margin:0 0 8px; }
 .privacy-sections ul { margin:0; padding-left:20px; list-style:disc; display:grid; gap:6px; }
 .privacy-sections a { text-decoration:underline; }
+
+/* Join channel button: refreshed look */
+.whatsapp-channel-link {
+  background: linear-gradient(135deg, #25d366, #128c4a) !important;
+  color: #fff !important;
+  border: 2px solid #e0b341 !important;
+  border-radius: 999px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 14px rgba(18, 140, 74, .4);
+  animation: gm-join-glow 2.4s ease-in-out infinite, gm-join-bounce 2.4s ease-in-out infinite !important;
+}
+.whatsapp-channel-link:hover { filter: brightness(1.08); }
+@keyframes gm-join-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(224, 179, 65, .7); }
+  50% { box-shadow: 0 0 0 7px rgba(224, 179, 65, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .whatsapp-channel-link { animation: none !important; }
+}
+@keyframes gm-join-bounce {
+  0%, 60%, 100% { transform: translateY(0) rotate(0); }
+  70% { transform: translateY(-5px) rotate(-3deg); }
+  80% { transform: translateY(0) rotate(3deg); }
+  90% { transform: translateY(-2px) rotate(0); }
+}
