@@ -12,6 +12,30 @@ import { announcementKinds, api, recordHomeView, recordWhatsAppChannelClick, typ
 const INITIAL_JOB_COUNT = 9;
 const heroPhoto = { src: "/images/homepage-hero-woman.webp?v=2", alt: "A young Black woman with braided hair, a backpack, and notebooks on a modern campus." };
 
+function ChannelPopup() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const today = new Date().toDateString();
+    const timer = window.setTimeout(() => {
+      try {
+        if (localStorage.getItem("gm-channel-popup") === today) return;
+        localStorage.setItem("gm-channel-popup", today);
+      } catch { /* Storage can be unavailable in private browsing. */ }
+      setOpen(true);
+    }, 10000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!open) return null;
+  return <div role="dialog" aria-modal="true" aria-label="Jiunge na channel ya WhatsApp" onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+    <div onClick={event => event.stopPropagation()} style={{ width: "100%", maxWidth: 360, background: "#0f5c45", color: "#fff", border: "4px solid #e0b341", borderRadius: 18, padding: 24, textAlign: "center" }}>
+      <h2 style={{ color: "#ffe39a", margin: "0 0 10px", fontSize: 22 }}>Usipitwe na nafasi za kazi!</h2>
+      <p style={{ margin: "0 0 18px" }}>Jiunge na channel yetu ya WhatsApp upate matangazo mapya.</p>
+      <a href="https://whatsapp.com/channel/0029Vb6lza03wtb62igZVt0V" target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} style={{ display: "block", background: "#25d366", color: "#fff", fontWeight: 700, padding: 14, borderRadius: 10, textDecoration: "none" }}>Jiunge Sasa</a>
+      <button type="button" onClick={() => setOpen(false)} style={{ marginTop: 10, background: "none", border: 0, color: "#ffe39a", cursor: "pointer", padding: 8 }}>Baadaye</button>
+    </div>
+  </div>;
+}
+
 export default function Home() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -113,6 +137,7 @@ export default function Home() {
 
   return (
     <div className="site-shell">
+      <ChannelPopup />
       <header className="site-header home-page-header">
         <div className="header-inner"><Brand /><div className="home-pill-navbar"><nav className="main-nav" aria-label="Main navigation"><a className="nav-current" href="#opportunities">Opportunities</a></nav><div className="header-actions"><div className="remote-jobs-nav-group"><a className="remote-jobs-nav-link" href="/remote-jobs">View Remote Jobs <ArrowRight size={14} /></a>{remoteJobsCount !== null && <span className="remote-jobs-nav-count" role="status" aria-label={`${remoteJobsCount} remote ${remoteJobsCount === 1 ? "job" : "jobs"} available`} title={`${remoteJobsCount} remote ${remoteJobsCount === 1 ? "job" : "jobs"} available`}>{remoteJobsCount}</span>}</div><a className="michongo-updates-nav-link" href="/updates">Michongo Updates <ArrowRight size={14} /></a><a className="header-submit-link" href="/submit">Post a job <ArrowRight size={14} /></a><a className="header-contact-link" href="/about-us">About us</a><a className="member-nav-login" href={memberSignedIn ? "/dashboard" : "/login"}>{memberSignedIn ? "My dashboard" : "Sign in"}</a>{!memberSignedIn && <a className="member-nav-signup" href="/signup">Join</a>}{memberSignedIn && <button className="member-nav-login" type="button" onClick={() => void signOutMember()}><LogOut size={14} /> Sign out</button>}</div></div></div>
       </header>
