@@ -46,7 +46,7 @@ function hasMultipleApplicationSteps(value: string) {
 
 function ApplyHelpCard({ jobTitle }: { jobTitle: string }) {
   const message = `Habari, naomba msaada wa kuomba kazi hii: ${jobTitle}\n${window.location.href}`;
-  return <aside style={{ background: "#4a1d6e", color: "#fff", borderRadius: 20, padding: 24, margin: "32px 0" }}>
+  return <aside style={{ background: "#4a1d6e", color: "#fff", border: "4px solid #ffd23f", boxShadow: "0 8px 24px rgba(0,0,0,.18)", borderRadius: 20, padding: 24, margin: "32px 0" }}>
     <h2 style={{ color: "#fff", margin: "0 0 8px", fontSize: 24 }}>Unahitaji msaada kuomba kazi hii?</h2>
     <p style={{ color: "#ead9ff", margin: "0 0 16px" }}>Tunakutumia maombi, utabaki kusubiri ujumbe wa usaili tu.</p>
     <ul style={{ listStyle: "none", padding: 0, margin: "0 0 16px", lineHeight: 2 }}>
