@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Route, Switch, useLocation } from "wouter";
@@ -73,22 +73,6 @@ function FloatingHomeButton() {
   </a>;
 }
 
-function TopAd() {
-  const [location] = useLocation();
-  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 768px)").matches);
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 768px)");
-    const update = () => setWide(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  if (location.startsWith("/admin") || location === "/dashboard") return null;
-  const [width, height] = wide ? [728, 90] : [320, 50];
-  return <div style={{ display: "flex", justifyContent: "center", padding: "8px 0" }}>
-    <iframe key={width} src={`/ad-${width}x${height}.html`} title="Advertisement" width={width} height={height} scrolling="no" style={{ border: 0 }} />
-  </div>;
-}
-
 export default function App() {
-  return <ErrorBoundary><ThemeProvider defaultTheme="light"><TooltipProvider><Toaster richColors position="top-right" /><TopAd /><Router /><FloatingHomeButton /></TooltipProvider></ThemeProvider></ErrorBoundary>;
+  return <ErrorBoundary><ThemeProvider defaultTheme="light"><TooltipProvider><Toaster richColors position="top-right" /><Router /><FloatingHomeButton /></TooltipProvider></ThemeProvider></ErrorBoundary>;
 }
