@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Berkshire+Swash&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -2516,4 +2517,22 @@ img.brand-mark { display: block; object-fit: contain; border-radius: 22%; box-sh
   70% { transform: translateY(-5px) rotate(-3deg); }
   80% { transform: translateY(0) rotate(3deg); }
   90% { transform: translateY(-2px) rotate(0); }
+}
+
+/* Header brand name */
+.site-header .brand-wordmark,
+.site-header .brand-wordmark strong {
+  font-family: 'Berkshire Swash', 'Lobster', cursive !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+}
+.site-header .brand-wordmark {
+  font-size: 30px !important;
+  color: #ffc23d !important;
+  white-space: nowrap;
+  text-shadow: -1px -1px 0 #1a0f00, 1px -1px 0 #1a0f00, -1px 1px 0 #1a0f00, 1px 1px 0 #1a0f00, 0 3px 6px rgba(0, 0, 0, .35);
+}
+.site-header .brand-wordmark strong { color: #ff8a1f !important; }
+@media (max-width: 420px) {
+  .site-header .brand-wordmark { font-size: 26px !important; }
 }
