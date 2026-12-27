@@ -36,6 +36,34 @@ function ChannelPopup() {
   </div>;
 }
 
+function HeaderMenu({ signedIn, remoteCount, onSignOut }: { signedIn: boolean; remoteCount: number | null; onSignOut: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => { if (!ref.current?.contains(event.target as Node)) setOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
+  }, [open]);
+  return <div ref={ref} style={{ position: "relative", marginLeft: "auto" }}>
+          <button type="button" aria-expanded={open} aria-label={open ? "Funga menu" : "Fungua menu"} onClick={() => setOpen(value => !value)} style={{ background: "#e0b341", color: "#10261d", border: 0, borderRadius: 10, width: 46, height: 42, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", touchAction: "manipulation" }}>{open ? <X size={24} /> : <Menu size={24} />}</button>
+          {open && <nav aria-label="Website menu" onClick={() => setOpen(false)} style={{ position: "absolute", right: 0, top: 52, zIndex: 9000, width: 270, maxWidth: "85vw", maxHeight: "75vh", overflowY: "auto", background: "#0f5c45", border: "3px solid #e0b341", borderRadius: 16, boxShadow: "0 14px 34px rgba(0,0,0,.35)", padding: 8, textAlign: "left" }}>
+            <style>{".gm-menu-item{display:block;width:100%;box-sizing:border-box;padding:12px 14px;border:0;border-bottom:1px solid rgba(255,255,255,.14);border-radius:10px;background:none;color:#fff;font:inherit;font-weight:600;text-align:left;text-decoration:none;cursor:pointer}.gm-menu-item:hover,.gm-menu-item:focus-visible{background:#e0b341;color:#10261d}"}</style>
+            <a className="gm-menu-item" href="#opportunities">💼 Opportunities</a>
+            <a className="gm-menu-item" href="/remote-jobs">🌍 Remote Jobs{remoteCount !== null ? ` (${remoteCount})` : ""}</a>
+            <a className="gm-menu-item" href="/updates">📰 Michongo Updates</a>
+            <a className="gm-menu-item" href="/announcements">📢 Announcements</a>
+            <a className="gm-menu-item" href="/submit">➕ Post a job</a>
+            <a className="gm-menu-item" href="/about-us">ℹ️ About us</a>
+            <a className="gm-menu-item" href={signedIn ? "/dashboard" : "/login"}>👤 {signedIn ? "My dashboard" : "Sign in"}</a>
+            {!signedIn && <a className="gm-menu-item" href="/signup">✨ Join</a>}
+            {signedIn && <button className="gm-menu-item" type="button" onClick={onSignOut}>🚪 Sign out</button>}
+          </nav>}
+        </div>;
+}
+
 export default function Home() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -49,22 +77,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [memberSignedIn, setMemberSignedIn] = useState(false);
   const [remoteJobsCount, setRemoteJobsCount] = useState<number | null>(null);
-  const [siteMenuOpen, setSiteMenuOpen] = useState(false);
-  const siteMenuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!siteMenuOpen) return;
-    const handleOutsideClick = (event: PointerEvent) => {
-      if (siteMenuRef.current && !siteMenuRef.current.contains(event.target as Node)) setSiteMenuOpen(false);
-    };
-    const handleEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setSiteMenuOpen(false); };
-    document.addEventListener("click", handleOutsideClick);
-    document.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("click", handleOutsideClick);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, [siteMenuOpen]);
   
 
   async function signOutMember() {
@@ -139,21 +152,7 @@ export default function Home() {
     <div className="site-shell">
       <ChannelPopup />
       <header className="site-header home-page-header" style={{ overflow: "visible", zIndex: 50 }}>
-        <div className="header-inner"><Brand /><div ref={siteMenuRef} style={{ position: "relative", marginLeft: "auto" }}>
-          <button type="button" aria-expanded={siteMenuOpen} aria-label={siteMenuOpen ? "Funga menu" : "Fungua menu"} onClick={() => setSiteMenuOpen(open => !open)} style={{ background: "#e0b341", color: "#10261d", border: 0, borderRadius: 10, width: 46, height: 42, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>{siteMenuOpen ? <X size={24} /> : <Menu size={24} />}</button>
-          {siteMenuOpen && <nav aria-label="Website menu" onClick={() => setSiteMenuOpen(false)} style={{ position: "absolute", right: 0, top: 52, zIndex: 9000, width: 270, maxWidth: "85vw", maxHeight: "75vh", overflowY: "auto", background: "#0f5c45", border: "3px solid #e0b341", borderRadius: 16, boxShadow: "0 14px 34px rgba(0,0,0,.35)", padding: 8, textAlign: "left" }}>
-            <style>{".gm-menu-item{display:block;width:100%;box-sizing:border-box;padding:12px 14px;border:0;border-bottom:1px solid rgba(255,255,255,.14);border-radius:10px;background:none;color:#fff;font:inherit;font-weight:600;text-align:left;text-decoration:none;cursor:pointer}.gm-menu-item:hover,.gm-menu-item:focus-visible{background:#e0b341;color:#10261d}"}</style>
-            <a className="gm-menu-item" href="#opportunities">💼 Opportunities</a>
-            <a className="gm-menu-item" href="/remote-jobs">🌍 Remote Jobs{remoteJobsCount !== null ? ` (${remoteJobsCount})` : ""}</a>
-            <a className="gm-menu-item" href="/updates">📰 Michongo Updates</a>
-            <a className="gm-menu-item" href="/announcements">📢 Announcements</a>
-            <a className="gm-menu-item" href="/submit">➕ Post a job</a>
-            <a className="gm-menu-item" href="/about-us">ℹ️ About us</a>
-            <a className="gm-menu-item" href={memberSignedIn ? "/dashboard" : "/login"}>👤 {memberSignedIn ? "My dashboard" : "Sign in"}</a>
-            {!memberSignedIn && <a className="gm-menu-item" href="/signup">✨ Join</a>}
-            {memberSignedIn && <button className="gm-menu-item" type="button" onClick={() => void signOutMember()}>🚪 Sign out</button>}
-          </nav>}
-        </div></div>
+        <div className="header-inner"><Brand /><HeaderMenu signedIn={memberSignedIn} remoteCount={remoteJobsCount} onSignOut={() => void signOutMember()} /></div>
       </header>
       <div className="gm-ticker" style={{ overflow: "hidden", whiteSpace: "nowrap", background: "#0f5c45", color: "#ffe39a", borderTop: "3px solid #e0b341", borderBottom: "3px solid #e0b341", padding: "10px 0", fontWeight: 700 }}>
         <style>{"@keyframes gm-ticker{from{transform:translateX(0)}to{transform:translateX(-100%)}} .gm-ticker span{display:inline-block;padding-left:100%;animation:gm-ticker 40s linear infinite} .gm-ticker:hover span{animation-play-state:paused} @media (prefers-reduced-motion:reduce){.gm-ticker{white-space:normal!important;text-align:center}.gm-ticker span{animation:none;padding:0 12px}}"}</style>
