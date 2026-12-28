@@ -166,7 +166,16 @@ router.get("/analytics/jobs", async (_req, res) => {
       uniqueVisitors: Number(stats?.uniqueVisitors ?? 0), lastViewedAt: stats?.lastViewedAt ?? null,
     };
   });
-  return res.json({ jobs: rows, whatsappChannelClicks, homepageVisitors, lastHomepageVisit, locationTrackingAvailable, locationCountries, locationRegions });
+  let updates: Array<{ id: number; title: string; slug: string; readers: number; views: number }> | null = null;
+  try {
+    const totals = await db.select({ id: michongoUpdates.id, title: michongoUpdates.title, slug: michongoUpdates.slug, readers: count(), views: sql<number>`sum(${michongoUpdateViews.viewCount})` })
+      .from(michongoUpdateViews).innerJoin(michongoUpdates, eq(michongoUpdateViews.updateId, michongoUpdates.id))
+      .groupBy(michongoUpdates.id, michongoUpdates.title, michongoUpdates.slug);
+    updates = totals.map(item => ({ ...item, readers: Number(item.readers), views: Number(item.views) })).sort((a, b) => b.views - a.views);
+  } catch {
+    // Keep the rest of the report available if update views cannot be read.
+  }
+  return res.json({ jobs: rows, updates, whatsappChannelClicks, homepageVisitors, lastHomepageVisit, locationTrackingAvailable, locationCountries, locationRegions });
 });
 
 function normalizeJob(body: any, old?: typeof jobs.$inferSelect) {
