@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, Copy, ExternalLink, FileText, Share2 } from "lucide-react";
+import { ApplyHelpCard } from "@/components/ApplyHelpCard";
 import { Brand } from "@/components/Brand";
 import { SiteFooter } from "@/components/SiteFooter";
 import { WHATSAPP_CHANNEL_URL } from "@/components/WhatsAppChannelLink";
@@ -74,6 +75,7 @@ export default function MichongoUpdateDetail({ params }: { params: { slug: strin
           <button type="button" onClick={() => void share()}><Share2 size={14} />More</button>
         </div></div>
       </article>
+      <ApplyHelpCard jobTitle={item.title} />
     </main><SiteFooter />
   </div>;
 }
