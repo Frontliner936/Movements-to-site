@@ -13,6 +13,7 @@ type JobAnalytics = {
   uniqueVisitors: number;
   lastViewedAt: string | null;
 };
+type UpdateAnalytics = { id: number; title: string; slug: string; readers: number; views: number };
 type CountryAnalytics = { countryCode: string; country: string; visitors: number };
 type RegionAnalytics = { countryCode: string; country: string; regionCode: string; region: string; visitors: number };
 
@@ -21,6 +22,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", tim
 
 export default function AdminAnalytics() {
   const [jobs, setJobs] = useState<JobAnalytics[]>([]);
+  const [updates, setUpdates] = useState<UpdateAnalytics[] | null>(null);
   const [whatsappChannelClicks, setWhatsappChannelClicks] = useState<number | null>(null);
   const [homepageVisitors, setHomepageVisitors] = useState<number | null>(null);
   const [lastHomepageVisit, setLastHomepageVisit] = useState<string | null>(null);
@@ -35,8 +37,9 @@ export default function AdminAnalytics() {
     setRefreshing(true);
     setError("");
     try {
-      const result = await api<{ jobs: JobAnalytics[]; whatsappChannelClicks?: number | null; homepageVisitors?: number | null; lastHomepageVisit?: string | null; locationCountries?: CountryAnalytics[]; locationRegions?: RegionAnalytics[]; locationTrackingAvailable?: boolean }>("/api/gm/admin/analytics/jobs");
+      const result = await api<{ jobs: JobAnalytics[]; updates?: UpdateAnalytics[] | null; whatsappChannelClicks?: number | null; homepageVisitors?: number | null; lastHomepageVisit?: string | null; locationCountries?: CountryAnalytics[]; locationRegions?: RegionAnalytics[]; locationTrackingAvailable?: boolean }>("/api/gm/admin/analytics/jobs");
       setJobs(result.jobs);
+      setUpdates(result.updates ?? null);
       setWhatsappChannelClicks(result.whatsappChannelClicks ?? null);
       setHomepageVisitors(result.homepageVisitors ?? null);
       setLastHomepageVisit(result.lastHomepageVisit ?? null);
@@ -68,6 +71,15 @@ export default function AdminAnalytics() {
       <div className="overview-stat"><span className="stat-icon"><Eye size={18} /></span><span className="stat-label">Visitor entries across listings</span><strong>{numberFormat.format(visitorsAcrossListings)}</strong><small>A browser can appear once in more than one job row</small></div>
       <div className="overview-stat"><span className="stat-icon"><FaWhatsapp size={18} /></span><span className="stat-label">WhatsApp channel clicks</span><strong>{whatsappChannelClicks === null ? "—" : numberFormat.format(whatsappChannelClicks)}</strong><small>{whatsappChannelClicks === null ? "Apply the click-metrics migration to enable counting" : "Total clicks on the homepage channel link"}</small></div>
     </div>
+    <section className="admin-panel analytics-panel">
+      <div className="panel-heading"><div><span className="eyebrow muted-eyebrow">MICHONGO UPDATES</span><h2>Views by update</h2></div>
+        <span className="analytics-definition">{updates === null ? "—" : `${numberFormat.format(updates.reduce((total, item) => total + item.views, 0))} total views`}</span></div>
+      {updates === null ? <p className="location-analytics-empty">Update views are not available right now.</p> : !updates.length ? <p className="location-analytics-empty">No update views recorded yet.</p> :
+        <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr><th style={{ textAlign: "left", padding: 8 }}>Update</th><th style={{ textAlign: "right", padding: 8 }}>Readers</th><th style={{ textAlign: "right", padding: 8 }}>Views</th></tr></thead>
+          <tbody>{updates.map(item => <tr key={item.id} style={{ borderTop: "1px solid rgba(0,0,0,.1)" }}><td style={{ padding: 8 }}><Link href={`/updates/${item.slug}`}>{item.title}</Link></td><td style={{ textAlign: "right", padding: 8 }}>{numberFormat.format(item.readers)}</td><td style={{ textAlign: "right", padding: 8 }}>{numberFormat.format(item.views)}</td></tr>)}</tbody>
+        </table></div>}
+    </section>
     <section className="admin-panel location-analytics-panel">
       <div className="panel-heading"><div><span className="eyebrow muted-eyebrow">VISITOR GEOGRAPHY</span><h2>Where visitors are estimated to be</h2></div><span className="analytics-definition">Approximate location from IP address</span></div>
       {!locationTrackingAvailable ? <p className="location-analytics-empty">Location totals will appear after the location analytics database migration is applied.</p> : !locationCountries.length ? <p className="location-analytics-empty">No location totals yet. Counts start as new homepage visits are recorded.</p> : <div className="location-analytics-grid">
