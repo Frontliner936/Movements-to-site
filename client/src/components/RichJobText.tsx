@@ -38,65 +38,103 @@ function linkify(text: string, prefix: string, emailHref?: (email: string) => st
   return nodes;
 }
 
-type Block = { kind: "paragraph"; lines: string[] } | { kind: "list"; ordered: boolean; items: string[] };
+type Block =
+  | { kind: "paragraph"; lines: string[] }
+  | { kind: "list"; ordered: boolean; items: string[] }
+  | { kind: "heading"; text: string };
 
-function splitCollapsedListText(text: string): string {
-  return text
-    .replace(/(?<=[\p{Ll}\p{N}])[.!?](?=\p{Lu})/gu, "$&\n")
-    .replace(/(?<=[\p{Ll}\p{N}])[.!?][\t ]+(?=\p{Lu})/gu, "$&\n")
-    .replace(/(?<=[\p{Ll}])(?=(?:Act|Assist|Build|Conduct|Coordinate|Contribute|Develop|Drive|Ensure|Establish|Facilitate|Help|Implement|Lead|Maintain|Manage|Monitor|Oversee|Participate|Perform|Prepare|Provide|Review|Support|Teach|Undertake|Work|At\s+least|Bachelor|Certified|Demonstrated|Degree|Diploma|Excellent|Experience|Fluent|Graduate|Minimum|Master|Proven|Relevant|Strong|University|Valid|A\s+(?:bachelor|degree|diploma|relevant|minimum))\b)/gu, "\n")
-    .replace(/[\t ]*([•▪‣])[\t ]*(?=\S)/gu, "\n$1 ")
-    .replace(/[\t ]+([-*])[\t ]+(?=\S)/g, "\n$1 ");
+const explicitListPrefix = /^(\d+[.)]|[-*•▪‣])\s+(.+)$/u;
+const continuationStart = /^(?:and\b|or\b|but\b|including\b|which\b|that\b|such as\b|to\b|with\b|for\b|of\b|in order to\b|as well as\b|kwa\b|ambapo\b|pamoja na\b|ikiwemo\b|na\b|au\b)/iu;
+const subheadingPattern = /^(?:academic(?:\s+and\s+professional)?\s+qualifications?|academic\s+qualification|education(?:,\s*experience\s*&?\s*skills)?|education\s+and\s+experience|experience\s+and\s+skills|technical(?:\s*&| and)?\s*(?:software\s*)?skills|software\s+skills|professional\s+qualifications?|certifications?|work\s+experience|key\s+competencies|competencies|cross[- ]functional collaboration|audit\s*&?\s*controls?|internal\s+controls?|technical\s+skills|other\s+requirements|minimum\s+requirements|general\s+requirements|essential\s+requirements|desired\s+qualifications?|personal\s+attributes|languages?|application\s+procedure|application\s+instructions?)\s*:?\s*$/iu;
+
+function isSubheading(line: string): boolean {
+  const value = line.trim().replace(/^[#*]+\s*|\s*[*#]+$/g, "");
+  if (!value || value.length > 90 || explicitListPrefix.test(value)) return false;
+  if (subheadingPattern.test(value)) return true;
+  const words = value.split(/\s+/);
+  return words.length <= 7 && value.length <= 65 && !/[.!?]$/.test(value)
+    && words.every(word => /^[A-Z][\p{L}\p{N}&'’()/+-]*$/u.test(word));
+}
+
+function shouldJoinContinuation(previous: string, current: string): boolean {
+  const next = current.trim();
+  if (!previous || !next) return false;
+  if (continuationStart.test(next) || /^[,;:)]/.test(next) || /^\p{Ll}/u.test(next)) return true;
+  return /[,;:]$/.test(previous.trim());
 }
 
 function parseBlocks(text: string, forceList: boolean | "ordered" = false): Block[] {
-  if (forceList) {
-    const normalized = text.replace(/\r\n?/g, "\n");
-    const listText = normalized.includes("\n") ? normalized : splitCollapsedListText(normalized);
-    const items = listText.split("\n").map(line => line.trim().replace(bulletPrefix, "").trim()).filter(Boolean);
-    return items.length ? [{ kind: "list", ordered: forceList === "ordered", items }] : [];
-  }
+  const normalized = text.replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").trim();
+  if (!normalized) return [];
   const blocks: Block[] = [];
+  const flushParagraph = (lines: string[]) => {
+    if (lines.length) blocks.push({ kind: "paragraph", lines: [lines.join(" ")] });
+  };
+  const flushList = (items: string[], ordered: boolean) => {
+    if (items.length) blocks.push({ kind: "list", ordered, items });
+  };
   let paragraph: string[] = [];
-  let list: { ordered: boolean; items: string[] } | null = null;
-  const flushParagraph = () => {
-    if (paragraph.length) blocks.push({ kind: "paragraph", lines: paragraph });
-    paragraph = [];
-  };
-  const flushList = () => {
-    if (list?.items.length) blocks.push({ kind: "list", ...list });
-    list = null;
-  };
-  for (const rawLine of text.replace(/\r\n?/g, "\n").split("\n")) {
+  let items: string[] = [];
+  let listOrdered = forceList === "ordered";
+  let previousListLine = "";
+  const finishParagraph = () => { flushParagraph(paragraph); paragraph = []; };
+  const finishList = () => { flushList(items, listOrdered); items = []; previousListLine = ""; };
+
+  for (const rawLine of normalized.split("\n")) {
     const line = rawLine.trim();
-    if (!line) { flushParagraph(); flushList(); continue; }
-    const match = line.match(/^(\d+[.)])\s+(.+)$/);
-    const isBullet = Boolean(match) || bulletPrefix.test(line);
-    if (isBullet) {
-      flushParagraph();
-      const ordered = Boolean(match);
-      if (list && list.ordered !== ordered) flushList();
-      if (!list) list = { ordered, items: [] };
-      list.items.push((match ? match[2] : line.replace(bulletPrefix, "")).trim());
+    if (!line) { finishParagraph(); finishList(); continue; }
+    const explicit = line.match(explicitListPrefix);
+    if (isSubheading(line)) {
+      finishParagraph();
+      finishList();
+      blocks.push({ kind: "heading", text: line.replace(/^#+\s*|\s*#+$/g, "").replace(/:$/, "") });
+      continue;
+    }
+    if (forceList) {
+      finishParagraph();
+      if (explicit) {
+        const ordered = /^\d/.test(explicit[1]);
+        if (items.length && ordered !== listOrdered) finishList();
+        listOrdered = ordered || forceList === "ordered";
+        items.push(explicit[2].trim());
+        previousListLine = explicit[2].trim();
+      } else if (items.length && shouldJoinContinuation(previousListLine, line)) {
+        items[items.length - 1] = items[items.length - 1] + " " + line;
+        previousListLine = line;
+      } else {
+        items.push(line);
+        previousListLine = line;
+      }
+      continue;
+    }
+    if (explicit) {
+      finishParagraph();
+      const ordered = /^\d/.test(explicit[1]);
+      if (items.length && ordered !== listOrdered) finishList();
+      listOrdered = ordered;
+      items.push(explicit[2].trim());
+      previousListLine = explicit[2].trim();
     } else {
-      flushList();
+      finishList();
       paragraph.push(line);
     }
   }
-  flushParagraph();
-  flushList();
+  finishParagraph();
+  finishList();
   return blocks;
 }
 
 export default function RichJobText({ text, className = "", forceList = false, emailHref }: { text: string; className?: string; forceList?: boolean | "ordered"; emailHref?: (email: string) => string }) {
   const blocks = parseBlocks(text, forceList);
   if (!blocks.length) return null;
-  return <div className={`job-rich-text ${className}`.trim()}>
-    {blocks.map((block, blockIndex) => block.kind === "paragraph"
-      ? <p key={`p-${blockIndex}`}>{block.lines.map((line, lineIndex) => <span key={`line-${blockIndex}-${lineIndex}`}>{lineIndex > 0 && <br />}{linkify(line, `p-${blockIndex}-${lineIndex}`, emailHref)}</span>)}</p>
-      : block.ordered
-        ? <ol key={`ol-${blockIndex}`}>{block.items.map((item, itemIndex) => <li key={`ol-${blockIndex}-${itemIndex}`}>{linkify(item, `ol-${blockIndex}-${itemIndex}`, emailHref)}</li>)}</ol>
-        : <ul key={`ul-${blockIndex}`}>{block.items.map((item, itemIndex) => <li key={`ul-${blockIndex}-${itemIndex}`}>{linkify(item, `ul-${blockIndex}-${itemIndex}`, emailHref)}</li>)}</ul>)}
+  return <div className={"job-rich-text " + className.trim()}>
+    {blocks.map((block, blockIndex) => block.kind === "heading"
+      ? <h3 className="job-rich-text-heading" key={"heading-" + blockIndex}>{block.text}</h3>
+      : block.kind === "paragraph"
+        ? <p key={"p-" + blockIndex}>{linkify(block.lines[0], "p-" + blockIndex, emailHref)}</p>
+        : block.ordered
+          ? <ol key={"ol-" + blockIndex}>{block.items.map((item, itemIndex) => <li key={"ol-" + blockIndex + "-" + itemIndex}>{linkify(item, "ol-" + blockIndex + "-" + itemIndex, emailHref)}</li>)}</ol>
+          : <ul key={"ul-" + blockIndex}>{block.items.map((item, itemIndex) => <li key={"ul-" + blockIndex + "-" + itemIndex}>{linkify(item, "ul-" + blockIndex + "-" + itemIndex, emailHref)}</li>)}</ul>)}
   </div>;
 }
 
