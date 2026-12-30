@@ -284,6 +284,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .detail-section h2 { font-family: var(--font-display); font-size: 27px; font-weight: 500; letter-spacing: -.025em; margin: 10px 0; }
 .detail-section p { color: #586b61; font-size: 14px; line-height: 1.85; white-space: pre-line; margin: 10px 0; }
 .job-rich-text { color: #586b61; font-size: 14px; line-height: 1.85; }
+.job-rich-text-heading { margin: 20px 0 7px; color: var(--ink); font-size: 15px; font-weight: 750; line-height: 1.4; letter-spacing: -.01em; }
+.job-rich-text-heading:first-child { margin-top: 10px; }
+.job-rich-text-heading + ol, .job-rich-text-heading + ul { margin-top: 6px; }
+.job-rich-text li { padding-left: 3px; margin: 5px 0; }
+.job-rich-text li::marker { color: #9a8545; font-weight: 700; }
 .job-rich-text p { margin: 10px 0; white-space: pre-line; }
 .job-rich-text ul, .job-rich-text ol { display: block; margin: 12px 0 16px; padding-left: 28px; list-style-position: outside; }
 .job-rich-text ul { list-style-type: disc !important; }
